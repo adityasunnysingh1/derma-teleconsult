@@ -46,6 +46,29 @@ enum DoctorDocumentKind {
   OTHER
 }
 
+enum ConsultationMode {
+  CHAT
+  VIDEO
+  FOLLOW_UP
+}
+
+enum AvailabilityExceptionKind {
+  HOLIDAY
+  CUSTOM_HOURS
+}
+
+enum AppointmentStatus {
+  HELD
+  BOOKED
+  ACCEPTED
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+  EXPIRED
+}
+
 model User {
   id              String           @id @default(uuid()) @db.Uuid
   phone           String           @unique
@@ -58,6 +81,7 @@ model User {
   patientProfile  PatientProfile?
   doctorProfile   DoctorProfile?
   adminCredential AdminCredential?
+  appointments    Appointment[]
 
   @@map("users")
 }
@@ -76,31 +100,34 @@ model PatientProfile {
 }
 
 model DoctorProfile {
-  userId              String             @id @db.Uuid
-  user                User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name                String
-  qualifications      String
-  specialization      String
-  experienceYears     Int
-  languages           String[]
-  registrationNumber  String             @unique
-  registrationCouncil String
-  bio                 String?
-  photoKey            String?
-  verificationStatus  VerificationStatus @default(PENDING)
-  verificationNote    String?
-  verifiedAt          DateTime?
-  verifiedById        String?            @db.Uuid
-  isAccepting         Boolean            @default(false)
-  documents           DoctorDocument[]
-  createdAt           DateTime           @default(now())
-  updatedAt           DateTime           @updatedAt
+  userId                 String                  @id @db.Uuid
+  user                   User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                   String
+  qualifications         String
+  specialization         String
+  experienceYears        Int
+  languages              String[]
+  registrationNumber     String                  @unique
+  registrationCouncil    String
+  bio                    String?
+  photoKey               String?
+  verificationStatus     VerificationStatus      @default(PENDING)
+  verificationNote       String?
+  verifiedAt             DateTime?
+  verifiedById           String?                 @db.Uuid
+  isAccepting            Boolean                 @default(false)
+  documents              DoctorDocument[]
+  availabilityRules      AvailabilityRule[]
+  availabilityExceptions AvailabilityException[]
+  fees                   DoctorFee[]
+  appointments           Appointment[]
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
 
   @@index([verificationStatus])
   @@map("doctor_profiles")
 }
 
-// Metadata now; storageKey is attached by the P2 upload pipeline.
 model DoctorDocument {
   id         String             @id @default(uuid()) @db.Uuid
   doctorId   String             @db.Uuid
@@ -126,6 +153,68 @@ model AdminCredential {
   updatedAt     DateTime @updatedAt
 
   @@map("admin_credentials")
+}
+
+model AvailabilityRule {
+  id          String        @id @default(uuid()) @db.Uuid
+  doctorId    String        @db.Uuid
+  doctor      DoctorProfile @relation(fields: [doctorId], references: [userId], onDelete: Cascade)
+  dayOfWeek   Int
+  startMinute Int
+  endMinute   Int
+  slotMinutes Int           @default(30)
+  breaks      Json?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([doctorId, dayOfWeek])
+  @@map("availability_rules")
+}
+
+model AvailabilityException {
+  id        String                    @id @default(uuid()) @db.Uuid
+  doctorId  String                    @db.Uuid
+  doctor    DoctorProfile             @relation(fields: [doctorId], references: [userId], onDelete: Cascade)
+  date      DateTime                  @db.Date
+  kind      AvailabilityExceptionKind
+  windows   Json?
+  note      String?
+  createdAt DateTime                  @default(now())
+
+  @@unique([doctorId, date])
+  @@map("availability_exceptions")
+}
+
+model DoctorFee {
+  id          String           @id @default(uuid()) @db.Uuid
+  doctorId    String           @db.Uuid
+  doctor      DoctorProfile    @relation(fields: [doctorId], references: [userId], onDelete: Cascade)
+  mode        ConsultationMode
+  amountPaise Int
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([doctorId, mode])
+  @@map("doctor_fees")
+}
+
+model Appointment {
+  id               String            @id @default(uuid()) @db.Uuid
+  doctorId         String            @db.Uuid
+  doctor           DoctorProfile     @relation(fields: [doctorId], references: [userId], onDelete: Cascade)
+  patientId        String            @db.Uuid
+  patient          User              @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  consultationType ConsultationMode
+  startsAt         DateTime @db.Timestamptz(3)
+  endsAt           DateTime @db.Timestamptz(3)
+  status           AppointmentStatus @default(HELD)
+  holdExpiresAt    DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@index([doctorId, startsAt])
+  @@index([patientId, status])
+  @@map("appointments")
 }
 
 model OtpCode {
