@@ -17,6 +17,7 @@ describe('validateEnv (fail-fast config guard)', () => {
     const env = validateEnv({ ...base });
     expect(env.PORT).toBe(3000);
     expect(env.OTP_DEV_MODE).toBe(false);
+    expect(env.STORAGE_DRIVER).toBe('local');
   });
 
   it("treats the string 'false' as false, not truthy", () => {
@@ -49,5 +50,17 @@ describe('validateEnv (fail-fast config guard)', () => {
 
   it('rejects a malformed DATABASE_URL', () => {
     expect(() => validateEnv({ ...base, DATABASE_URL: 'not-a-url' })).toThrow();
+  });
+
+  it('requires S3 credentials when the s3 driver is selected', () => {
+    expect(() => validateEnv({ ...base, STORAGE_DRIVER: 's3' })).toThrow(/S3_BUCKET/);
+    const ok = validateEnv({
+      ...base,
+      STORAGE_DRIVER: 's3',
+      S3_BUCKET: 'derma-images',
+      S3_ACCESS_KEY_ID: 'key',
+      S3_SECRET_ACCESS_KEY: 'secret',
+    });
+    expect(ok.STORAGE_DRIVER).toBe('s3');
   });
 });
