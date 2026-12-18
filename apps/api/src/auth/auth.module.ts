@@ -22,5 +22,6 @@ import { ConsoleOtpSender, OTP_SENDER, UnconfiguredOtpSender } from './otp-sende
         config.getOrThrow<boolean>('OTP_DEV_MODE') ? new ConsoleOtpSender() : new UnconfiguredOtpSender(),
     },
   ],
+  exports: [AuthService],
 })
 export class AuthModule {}

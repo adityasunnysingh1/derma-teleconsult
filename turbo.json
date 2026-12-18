@@ -1,11 +1,22 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "globalDependencies": ["eslint.config.mjs", "tsconfig.base.json", ".prettierrc.json"],
+  "globalEnv": ["NODE_ENV", "CI"],
+  "globalPassThroughEnv": [
+    "DATABASE_URL",
+    "DATABASE_URL_UNPOOLED",
+    "JWT_ACCESS_SECRET",
+    "JWT_REFRESH_SECRET",
+    "OTP_PEPPER",
+    "ADMIN_TOTP_ENC_KEY",
+    "PORT",
+    "CORS_ORIGINS"
+  ],
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**", ".next/**", "!.next/cache/**"] },
     "lint": {},
     "typecheck": { "dependsOn": ["^build"] },
-    "test": { "dependsOn": ["^build"] },
+    "test": { "dependsOn": ["^build"], "cache": false, "env": ["OTP_DEV_MODE"] },
     "dev": { "cache": false, "persistent": true }
   }
 }

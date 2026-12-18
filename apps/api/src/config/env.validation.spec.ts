@@ -9,6 +9,7 @@ const base = {
   JWT_ACCESS_SECRET: 'a'.repeat(40),
   JWT_REFRESH_SECRET: 'b'.repeat(40),
   OTP_PEPPER: 'c'.repeat(40),
+  ADMIN_TOTP_ENC_KEY: 'ab12'.repeat(16),
 };
 
 describe('validateEnv (fail-fast config guard)', () => {
@@ -40,6 +41,10 @@ describe('validateEnv (fail-fast config guard)', () => {
   it('rejects a missing OTP pepper', () => {
     const { OTP_PEPPER: _omit, ...rest } = base;
     expect(() => validateEnv(rest)).toThrow();
+  });
+
+  it('rejects a non-hex ADMIN_TOTP_ENC_KEY', () => {
+    expect(() => validateEnv({ ...base, ADMIN_TOTP_ENC_KEY: 'z'.repeat(64) })).toThrow();
   });
 
   it('rejects a malformed DATABASE_URL', () => {
