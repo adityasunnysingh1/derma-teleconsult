@@ -1,20 +1,27 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 
-if (existsSync('.env')) {
-  console.log('.env already exists - left untouched');
-  process.exit(0);
+const PLACEHOLDERS = [
+  'dev-only-placeholder-change-me-0000000000000000',
+  'dev-only-placeholder-change-me-1111111111111111',
+  'dev-only-placeholder-change-me-2222222222222222',
+];
+
+if (!existsSync('.env')) {
+  let s = readFileSync('.env.example', 'utf8');
+  for (const p of PLACEHOLDERS) s = s.replace(p, randomBytes(32).toString('hex'));
+  if (s.includes('dev-only-placeholder')) {
+    console.error('Placeholder replacement failed - check .env.example');
+    process.exit(1);
+  }
+  writeFileSync('.env', s);
+  console.log('Created .env with freshly generated secrets');
+} else {
+  const s = readFileSync('.env', 'utf8');
+  if (!/^OTP_PEPPER=/m.test(s)) {
+    appendFileSync('.env', `\nOTP_PEPPER=${randomBytes(32).toString('hex')}\n`);
+    console.log('Appended OTP_PEPPER to existing .env');
+  } else {
+    console.log('.env OK (left untouched)');
+  }
 }
-
-let s = readFileSync('.env.example', 'utf8');
-s = s
-  .replace('dev-only-placeholder-change-me-0000000000000000', randomBytes(32).toString('hex'))
-  .replace('dev-only-placeholder-change-me-1111111111111111', randomBytes(32).toString('hex'));
-
-if (s.includes('dev-only-placeholder')) {
-  console.error('Placeholder replacement failed - check .env.example');
-  process.exit(1);
-}
-
-writeFileSync('.env', s);
-console.log('Created .env with freshly generated JWT secrets');

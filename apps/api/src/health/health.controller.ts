@@ -1,8 +1,10 @@
 import { Controller, Get } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
+import { Public } from '../auth/decorators';
 import { PrismaService } from '../prisma/prisma.service';
 
-@SkipThrottle() // uptime probes must never be rate-limited
+@Public()
+@SkipThrottle() // uptime probes must never be rate-limited or auth-gated
 @Controller('health')
 export class HealthController {
   constructor(private readonly prisma: PrismaService) {}

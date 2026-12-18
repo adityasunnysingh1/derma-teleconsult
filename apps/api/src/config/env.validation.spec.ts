@@ -8,13 +8,14 @@ const base = {
   DATABASE_URL_UNPOOLED: 'postgresql://u:p@localhost:5432/db',
   JWT_ACCESS_SECRET: 'a'.repeat(40),
   JWT_REFRESH_SECRET: 'b'.repeat(40),
+  OTP_PEPPER: 'c'.repeat(40),
 };
 
 describe('validateEnv (fail-fast config guard)', () => {
   it('parses a valid env and coerces PORT to a number', () => {
     const env = validateEnv({ ...base });
     expect(env.PORT).toBe(3000);
-    expect(env.OTP_DEV_MODE).toBe(false); // safe default when unset
+    expect(env.OTP_DEV_MODE).toBe(false);
   });
 
   it("treats the string 'false' as false, not truthy", () => {
@@ -34,6 +35,11 @@ describe('validateEnv (fail-fast config guard)', () => {
 
   it('rejects short JWT secrets', () => {
     expect(() => validateEnv({ ...base, JWT_ACCESS_SECRET: 'short' })).toThrow();
+  });
+
+  it('rejects a missing OTP pepper', () => {
+    const { OTP_PEPPER: _omit, ...rest } = base;
+    expect(() => validateEnv(rest)).toThrow();
   });
 
   it('rejects a malformed DATABASE_URL', () => {

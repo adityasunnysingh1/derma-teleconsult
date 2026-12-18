@@ -14,9 +14,11 @@
     "db:studio": "dotenv -e ../../.env -- prisma studio"
   },
   "dependencies": {
+    "@derma/contracts": "workspace:*",
     "@nestjs/common": "^11.0.0",
     "@nestjs/config": "^4.0.0",
     "@nestjs/core": "^11.0.0",
+    "@nestjs/jwt": "^11.0.0",
     "@nestjs/platform-express": "^11.0.0",
     "@nestjs/throttler": "^6.4.0",
     "@prisma/client": "^6.5.0",

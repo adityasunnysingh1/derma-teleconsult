@@ -13,6 +13,7 @@ export const envSchema = z
     OTP_DEV_MODE: booleanFromEnv.default('false'),
     JWT_ACCESS_SECRET: z.string().min(32),
     JWT_REFRESH_SECRET: z.string().min(32),
+    OTP_PEPPER: z.string().min(32),
   })
   .refine((env) => !(env.NODE_ENV === 'production' && env.OTP_DEV_MODE), {
     message: 'OTP_DEV_MODE must be false in production',
