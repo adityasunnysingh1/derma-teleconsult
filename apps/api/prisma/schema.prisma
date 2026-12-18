@@ -119,6 +119,7 @@ model PatientProfile {
   dermatologicalHistory String?
   medicalHistory        String?
   assessments           SkinAssessment[]
+  images                SkinImage[]
   createdAt             DateTime         @default(now())
   updatedAt             DateTime         @updatedAt
 
@@ -138,6 +139,7 @@ model SkinAssessment {
   redFlags             String[]         @default([])
   submittedAt          DateTime?
   consultationId       String?          @db.Uuid
+  images               SkinImage[]
   createdAt            DateTime         @default(now())
   updatedAt            DateTime         @updatedAt
 
@@ -309,4 +311,43 @@ model AuditLog {
   @@index([subjectUserId, createdAt])
   @@index([actorId, createdAt])
   @@map("audit_logs")
+}
+enum SkinImageKind {
+  FRONT
+  SIDE
+  CLOSE_UP
+  OTHER
+}
+
+enum SkinImageStatus {
+  READY
+  DELETED
+}
+
+// FR-06 / NFR-13. Bytes live in object storage; only metadata is in Postgres.
+// sha256 of the processed original makes upload retries idempotent (NFR-12).
+model SkinImage {
+  id           String          @id @default(uuid()) @db.Uuid
+  assessmentId String          @db.Uuid
+  assessment   SkinAssessment  @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  patientId    String          @db.Uuid
+  patient      PatientProfile  @relation(fields: [patientId], references: [userId], onDelete: Cascade)
+  kind         SkinImageKind
+  status       SkinImageStatus @default(READY)
+  originalKey  String
+  thumbnailKey String
+  mimeType     String
+  sizeBytes    Int
+  width        Int
+  height       Int
+  thumbWidth   Int
+  thumbHeight  Int
+  sha256       String
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@unique([assessmentId, sha256])
+  @@index([assessmentId, status])
+  @@index([patientId])
+  @@map("skin_images")
 }

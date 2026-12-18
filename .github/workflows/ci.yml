@@ -36,6 +36,8 @@ jobs:
       OTP_PEPPER: ci-only-pepper-0000000000000000000000000000
       OTP_DEV_MODE: 'true'
       ADMIN_TOTP_ENC_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      STORAGE_DRIVER: local
+      STORAGE_LOCAL_DIR: .data/ci-uploads
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

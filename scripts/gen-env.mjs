@@ -24,6 +24,8 @@ if (!existsSync('.env')) {
   if (!/^ADMIN_TOTP_ENC_KEY=/m.test(s)) appends.push(`ADMIN_TOTP_ENC_KEY=${randomBytes(32).toString('hex')}`);
   if (!/^ADMIN_SEED_EMAIL=/m.test(s)) appends.push('ADMIN_SEED_EMAIL=admin@derma.local');
   if (!/^ADMIN_SEED_PASSWORD=/m.test(s)) appends.push('ADMIN_SEED_PASSWORD=ChangeMe-Admin-123');
+  if (!/^STORAGE_DRIVER=/m.test(s)) appends.push('STORAGE_DRIVER=local');
+  if (!/^STORAGE_LOCAL_DIR=/m.test(s)) appends.push('STORAGE_LOCAL_DIR=.data/uploads');
   if (appends.length) {
     appendFileSync('.env', '\n' + appends.join('\n') + '\n');
     console.log('Appended to .env: ' + appends.map((a) => a.split('=')[0]).join(', '));

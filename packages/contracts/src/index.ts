@@ -352,3 +352,25 @@ export const IMAGE_GUIDELINES = {
   ],
   privacy: 'Photos are stored encrypted and are visible only to you and the dermatologist treating you.',
 } as const;
+// ---------- P2b: skin image pipeline (FR-06, NFR-13) ----------
+export const IMAGE_LIMITS = {
+  MIN_BYTES: 1024,
+  MAX_BYTES: 10 * 1024 * 1024,
+  MIN_EDGE: 200,
+  MAX_EDGE: 8000,
+  OUTPUT_MAX_EDGE: 2560,
+  THUMB_MAX_EDGE: 320,
+  MAX_INPUT_PIXELS: 40_000_000,
+  MAX_PER_ASSESSMENT: 12,
+} as const;
+
+export const skinImageKindSchema = z.enum(['FRONT', 'SIDE', 'CLOSE_UP', 'OTHER']);
+export type SkinImageKindValue = z.infer<typeof skinImageKindSchema>;
+
+export const imageUploadSchema = z.object({ kind: skinImageKindSchema });
+export type ImageUploadInput = z.infer<typeof imageUploadSchema>;
+
+export const imageVariantSchema = z.object({
+  variant: z.enum(['original', 'thumbnail']).optional().default('original'),
+}).transform((obj) => obj.variant);
+export type ImageVariantValue = z.infer<typeof imageVariantSchema>;

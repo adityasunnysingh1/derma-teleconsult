@@ -10,6 +10,7 @@ RUN pnpm --filter @derma/api build
 
 FROM node:22-alpine
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+ENV STORAGE_LOCAL_DIR=/app/.data/uploads
 RUN corepack enable
 WORKDIR /app
 COPY --from=build /app /app
