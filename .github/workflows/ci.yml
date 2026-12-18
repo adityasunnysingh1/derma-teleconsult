@@ -33,6 +33,8 @@ jobs:
       DATABASE_URL_UNPOOLED: postgresql://derma:derma_test@localhost:5432/derma_test?schema=public
       JWT_ACCESS_SECRET: ci-only-access-secret-0000000000000000000000
       JWT_REFRESH_SECRET: ci-only-refresh-secret-0000000000000000000000
+      OTP_PEPPER: ci-only-pepper-0000000000000000000000000000
+      OTP_DEV_MODE: 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

@@ -12,6 +12,8 @@ async function bootstrap(): Promise<void> {
   });
   app.useLogger(app.get(Logger));
   app.use(helmet());
+  // Render sits behind one proxy hop: needed for correct client IPs (throttling, audit).
+  app.getHttpAdapter().getInstance().set('trust proxy', 1);
   app.enableShutdownHooks();
   app.setGlobalPrefix('api/v1', { exclude: ['health'] });
 
