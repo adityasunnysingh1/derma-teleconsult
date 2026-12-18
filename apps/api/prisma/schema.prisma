@@ -69,6 +69,26 @@ enum AppointmentStatus {
   EXPIRED
 }
 
+enum SkinConcern {
+  ACNE
+  PIGMENTATION
+  RASH
+  ITCHING
+  ECZEMA
+  PSORIASIS
+  FUNGAL_INFECTION
+  HAIR_LOSS
+  DANDRUFF
+  NAIL_PROBLEMS
+  MOLE_SPOT
+  OTHER
+}
+
+enum AssessmentStatus {
+  DRAFT
+  SUBMITTED
+}
+
 model User {
   id              String           @id @default(uuid()) @db.Uuid
   phone           String           @unique
@@ -87,16 +107,42 @@ model User {
 }
 
 model PatientProfile {
-  userId            String   @id @db.Uuid
-  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name              String
-  dob               DateTime @db.Date
-  gender            Gender
-  preferredLanguage String   @default("en")
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  userId                String           @id @db.Uuid
+  user                  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                  String
+  dob                   DateTime         @db.Date
+  gender                Gender
+  preferredLanguage     String           @default("en")
+  photoKey              String?
+  allergies             String[]         @default([])
+  medications           String[]         @default([])
+  dermatologicalHistory String?
+  medicalHistory        String?
+  assessments           SkinAssessment[]
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
 
   @@map("patient_profiles")
+}
+
+// FR-04/05 intake. Linked to a consultation at booking time (P4).
+model SkinAssessment {
+  id                   String           @id @default(uuid()) @db.Uuid
+  patientId            String           @db.Uuid
+  patient              PatientProfile   @relation(fields: [patientId], references: [userId], onDelete: Cascade)
+  concerns             SkinConcern[]
+  otherConcern         String?
+  questionnaireVersion Int              @default(1)
+  answers              Json             @default("{}")
+  status               AssessmentStatus @default(DRAFT)
+  redFlags             String[]         @default([])
+  submittedAt          DateTime?
+  consultationId       String?          @db.Uuid
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  @@index([patientId, status])
+  @@map("skin_assessments")
 }
 
 model DoctorProfile {
@@ -205,8 +251,8 @@ model Appointment {
   patientId        String            @db.Uuid
   patient          User              @relation(fields: [patientId], references: [id], onDelete: Cascade)
   consultationType ConsultationMode
-  startsAt         DateTime @db.Timestamptz(3)
-  endsAt           DateTime @db.Timestamptz(3)
+  startsAt         DateTime          @db.Timestamptz(3)
+  endsAt           DateTime          @db.Timestamptz(3)
   status           AppointmentStatus @default(HELD)
   holdExpiresAt    DateTime?
   createdAt        DateTime          @default(now())
