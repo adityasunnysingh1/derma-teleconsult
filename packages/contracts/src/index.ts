@@ -110,3 +110,76 @@ export const adminDoctorListQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 });
 export type AdminDoctorListQuery = z.infer<typeof adminDoctorListQuerySchema>;
+
+// ---------- P1b: availability + fees + slots + hold ----------
+
+export const consultationModeSchema = z.enum(['CHAT', 'VIDEO', 'FOLLOW_UP']);
+export type ConsultationModeValue = z.infer<typeof consultationModeSchema>;
+
+export const dateStrSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date must be YYYY-MM-DD');
+
+const startMinuteSchema = z.number().int().min(0).max(1439);
+const endMinuteSchema = z.number().int().min(1).max(1440);
+
+export const breakSchema = z
+  .object({ startMinute: startMinuteSchema, endMinute: endMinuteSchema })
+  .refine((b) => b.endMinute > b.startMinute, 'break end must be after start');
+
+export const availabilityRuleSchema = z
+  .object({
+    dayOfWeek: z.number().int().min(0).max(6),
+    startMinute: startMinuteSchema,
+    endMinute: endMinuteSchema,
+    slotMinutes: z.number().int().min(5).max(120).default(30),
+    breaks: z.array(breakSchema).max(10).default([]),
+  })
+  .refine((r) => r.endMinute > r.startMinute, 'end must be after start')
+  .refine(
+    (r) => r.breaks.every((b) => b.startMinute >= r.startMinute && b.endMinute <= r.endMinute),
+    'breaks must lie within the rule window',
+  );
+export type AvailabilityRuleInput = z.infer<typeof availabilityRuleSchema>;
+
+export const availabilityExceptionSchema = z
+  .object({
+    date: dateStrSchema,
+    kind: z.enum(['HOLIDAY', 'CUSTOM_HOURS']),
+    windows: z
+      .array(
+        z
+          .object({ startMinute: startMinuteSchema, endMinute: endMinuteSchema })
+          .refine((w) => w.endMinute > w.startMinute, 'window end must be after start'),
+      )
+      .max(10)
+      .optional(),
+    note: z.string().trim().max(200).optional(),
+  })
+  .refine(
+    (e) => e.kind !== 'CUSTOM_HOURS' || (e.windows !== undefined && e.windows.length > 0),
+    'CUSTOM_HOURS requires at least one window',
+  );
+export type AvailabilityExceptionInput = z.infer<typeof availabilityExceptionSchema>;
+
+export const feeItemSchema = z.object({
+  mode: consultationModeSchema,
+  amountPaise: z.number().int().min(0).max(10_000_000),
+});
+export const feesSchema = z.object({ fees: z.array(feeItemSchema).min(1).max(3) });
+export type FeesInput = z.infer<typeof feesSchema>;
+
+export const slotsQuerySchema = z.object({
+  date: dateStrSchema.optional(),
+  from: dateStrSchema.optional(),
+  to: dateStrSchema.optional(),
+});
+export type SlotsQuery = z.infer<typeof slotsQuerySchema>;
+
+export const catalogQuerySchema = z.object({ mode: consultationModeSchema.optional() });
+export type CatalogQuery = z.infer<typeof catalogQuerySchema>;
+
+export const holdSchema = z.object({
+  doctorId: z.string().uuid(),
+  startsAt: z.string().refine((v) => !Number.isNaN(Date.parse(v)), 'startsAt must be an ISO timestamp'),
+  consultationType: consultationModeSchema,
+});
+export type HoldInput = z.infer<typeof holdSchema>;

@@ -5,9 +5,11 @@ import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { AdminModule } from './admin/admin.module';
+import { AppointmentsModule } from './appointments/appointments.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { JWT_AUDIENCE, JWT_ISSUER } from './auth/auth.constants';
+import { AvailabilityModule } from './availability/availability.module';
 import { validateEnv } from './config/env.validation';
 import { DoctorsModule } from './doctors/doctors.module';
 import { HealthModule } from './health/health.module';
@@ -50,9 +52,10 @@ import { PrismaModule } from './prisma/prisma.module';
     AuthModule,
     DoctorsModule,
     AdminModule,
+    AvailabilityModule,
+    AppointmentsModule,
   ],
   providers: [
-    // Own token + alias: lets e2e tests override the throttler instance via DI.
     ThrottlerGuard,
     { provide: APP_GUARD, useExisting: ThrottlerGuard },
   ],
