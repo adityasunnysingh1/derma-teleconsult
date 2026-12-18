@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Prisma, Role } from '@prisma/client';
@@ -32,18 +32,7 @@ export class AuthService {
     return this.otp.request(phone, ip);
   }
 
-  async verifyOtp(phone: string, code: string, ip?: string) {
-    await this.otp.verify(phone, code, ip);
-    const user = await this.users.findByPhone(phone);
-    if (user) return this.loginResult(user, ip);
-    const registrationToken = await this.jwt.signAsync(
-      { sub: phone, typ: 'registration' },
-      { expiresIn: '10m' },
-    );
-    return { isNewUser: true as const, registrationRequired: true as const, registrationToken };
-  }
-
-  async register(registrationToken: string, profile: RegisterProfileInput, ip?: string) {
+  async verifyRegistrationToken(registrationToken: string): Promise<string> {
     let payload: { sub: string; typ: string };
     try {
       payload = await this.jwt.verifyAsync<{ sub: string; typ: string }>(
@@ -57,15 +46,40 @@ export class AuthService {
       });
     }
     if (payload.typ !== 'registration' || typeof payload.sub !== 'string') {
-      throw new UnauthorizedException({
-        code: 'REGISTRATION_TOKEN_INVALID',
-        message: 'Wrong token type',
+      throw new UnauthorizedException({ code: 'REGISTRATION_TOKEN_INVALID', message: 'Wrong token type' });
+    }
+    return payload.sub;
+  }
+
+  async verifyOtp(phone: string, code: string, ip?: string) {
+    await this.otp.verify(phone, code, ip);
+    const user = await this.users.findByPhone(phone);
+    if (user) return this.loginViaOtp(user, ip);
+    const registrationToken = await this.jwt.signAsync(
+      { sub: phone, typ: 'registration' },
+      { expiresIn: '10m' },
+    );
+    return { isNewUser: true as const, registrationRequired: true as const, registrationToken };
+  }
+
+  // OTP login is for patients/doctors only. Admins MUST use email+password+MFA (FR-38).
+  async loginViaOtp(user: UserWithProfile, ip?: string) {
+    if (user.role === 'ADMIN') {
+      throw new ForbiddenException({
+        code: 'ADMIN_PASSWORD_LOGIN_REQUIRED',
+        message: 'Admins must sign in with email, password and MFA',
       });
     }
-    const phone = payload.sub;
+    if (user.status !== 'ACTIVE') {
+      throw new ForbiddenException({ code: 'ACCOUNT_INACTIVE', message: 'Account is not active' });
+    }
+    return this.issueLogin(user, ip);
+  }
 
+  async register(registrationToken: string, profile: RegisterProfileInput, ip?: string) {
+    const phone = await this.verifyRegistrationToken(registrationToken);
     const existing = await this.users.findByPhone(phone);
-    if (existing) return this.loginResult(existing, ip);
+    if (existing) return this.loginViaOtp(existing, ip);
 
     let user: UserWithProfile;
     try {
@@ -74,7 +88,7 @@ export class AuthService {
       // Concurrent double-submit: unique phone constraint wins, second call logs in.
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
         const again = await this.users.findByPhone(phone);
-        if (again) return this.loginResult(again, ip);
+        if (again) return this.loginViaOtp(again, ip);
       }
       throw e;
     }
@@ -167,7 +181,8 @@ export class AuthService {
     return toPublicUser(user);
   }
 
-  private async loginResult(user: UserWithProfile, ip?: string) {
+  // Raw token issuance + login audit. Used by admin login and OTP login paths.
+  async issueLogin(user: UserWithProfile, ip?: string) {
     const tokens = await this.issueTokens(user);
     await this.audit.log({
       actorId: user.id,

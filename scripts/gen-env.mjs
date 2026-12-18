@@ -5,6 +5,7 @@ const PLACEHOLDERS = [
   'dev-only-placeholder-change-me-0000000000000000',
   'dev-only-placeholder-change-me-1111111111111111',
   'dev-only-placeholder-change-me-2222222222222222',
+  'dev-only-placeholder-change-me-3333333333333333',
 ];
 
 if (!existsSync('.env')) {
@@ -18,9 +19,14 @@ if (!existsSync('.env')) {
   console.log('Created .env with freshly generated secrets');
 } else {
   const s = readFileSync('.env', 'utf8');
-  if (!/^OTP_PEPPER=/m.test(s)) {
-    appendFileSync('.env', `\nOTP_PEPPER=${randomBytes(32).toString('hex')}\n`);
-    console.log('Appended OTP_PEPPER to existing .env');
+  const appends = [];
+  if (!/^OTP_PEPPER=/m.test(s)) appends.push(`OTP_PEPPER=${randomBytes(32).toString('hex')}`);
+  if (!/^ADMIN_TOTP_ENC_KEY=/m.test(s)) appends.push(`ADMIN_TOTP_ENC_KEY=${randomBytes(32).toString('hex')}`);
+  if (!/^ADMIN_SEED_EMAIL=/m.test(s)) appends.push('ADMIN_SEED_EMAIL=admin@derma.local');
+  if (!/^ADMIN_SEED_PASSWORD=/m.test(s)) appends.push('ADMIN_SEED_PASSWORD=ChangeMe-Admin-123');
+  if (appends.length) {
+    appendFileSync('.env', '\n' + appends.join('\n') + '\n');
+    console.log('Appended to .env: ' + appends.map((a) => a.split('=')[0]).join(', '));
   } else {
     console.log('.env OK (left untouched)');
   }

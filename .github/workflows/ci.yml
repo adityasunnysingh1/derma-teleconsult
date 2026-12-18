@@ -35,6 +35,7 @@ jobs:
       JWT_REFRESH_SECRET: ci-only-refresh-secret-0000000000000000000000
       OTP_PEPPER: ci-only-pepper-0000000000000000000000000000
       OTP_DEV_MODE: 'true'
+      ADMIN_TOTP_ENC_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -45,7 +46,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @derma/api db:generate
       - run: pnpm --filter @derma/api db:deploy
-      - run: pnpm turbo run lint typecheck test build
+      - run: pnpm turbo run lint
+      - run: pnpm turbo run typecheck
+      - run: pnpm turbo run test
+      - run: pnpm turbo run build
 
   gitleaks:
     runs-on: ubuntu-latest

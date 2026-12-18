@@ -13,4 +13,4 @@ ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 WORKDIR /app
 COPY --from=build /app /app
-CMD ["sh", "-c", "pnpm --filter @derma/api db:deploy && node apps/api/dist/main.js"]
+CMD ["sh", "-c", "pnpm --filter @derma/api db:deploy && pnpm --filter @derma/api db:seed && node apps/api/dist/main.js"]

@@ -67,4 +67,4 @@ Invoke-Step 'Tests (real Postgres)' { pnpm test }
 Invoke-Step 'Build' { pnpm build }
 
 Write-Host ''
-Write-Host 'ALL GREEN - P0a verified (infra, env guards, audit immutability, health, security headers, build)' -ForegroundColor Green
+Write-Host 'ALL GREEN - all gates passed (infra, env, migrations, lint, types, tests, build)' -ForegroundColor Green

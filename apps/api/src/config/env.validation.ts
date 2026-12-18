@@ -14,6 +14,7 @@ export const envSchema = z
     JWT_ACCESS_SECRET: z.string().min(32),
     JWT_REFRESH_SECRET: z.string().min(32),
     OTP_PEPPER: z.string().min(32),
+    ADMIN_TOTP_ENC_KEY: z.string().regex(/^[0-9a-f]{64}$/, 'must be 64 hex chars (32 bytes)'),
   })
   .refine((env) => !(env.NODE_ENV === 'production' && env.OTP_DEV_MODE), {
     message: 'OTP_DEV_MODE must be false in production',

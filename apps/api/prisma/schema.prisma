@@ -32,21 +32,36 @@ enum Gender {
   OTHER
 }
 
+enum VerificationStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum DoctorDocumentKind {
+  REGISTRATION_CERTIFICATE
+  DEGREE
+  ID_PROOF
+  OTHER
+}
+
 model User {
-  id             String          @id @default(uuid()) @db.Uuid
-  phone          String          @unique
-  email          String?
-  role           Role            @default(PATIENT)
-  status         UserStatus      @default(ACTIVE)
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  refreshTokens  RefreshToken[]
-  patientProfile PatientProfile?
+  id              String           @id @default(uuid()) @db.Uuid
+  phone           String           @unique
+  email           String?
+  role            Role             @default(PATIENT)
+  status          UserStatus       @default(ACTIVE)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  refreshTokens   RefreshToken[]
+  patientProfile  PatientProfile?
+  doctorProfile   DoctorProfile?
+  adminCredential AdminCredential?
 
   @@map("users")
 }
 
-// FR-01 registration fields. FR-03 medical fields arrive in P2.
 model PatientProfile {
   userId            String   @id @db.Uuid
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -58,6 +73,59 @@ model PatientProfile {
   updatedAt         DateTime @updatedAt
 
   @@map("patient_profiles")
+}
+
+model DoctorProfile {
+  userId              String             @id @db.Uuid
+  user                User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                String
+  qualifications      String
+  specialization      String
+  experienceYears     Int
+  languages           String[]
+  registrationNumber  String             @unique
+  registrationCouncil String
+  bio                 String?
+  photoKey            String?
+  verificationStatus  VerificationStatus @default(PENDING)
+  verificationNote    String?
+  verifiedAt          DateTime?
+  verifiedById        String?            @db.Uuid
+  isAccepting         Boolean            @default(false)
+  documents           DoctorDocument[]
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  @@index([verificationStatus])
+  @@map("doctor_profiles")
+}
+
+// Metadata now; storageKey is attached by the P2 upload pipeline.
+model DoctorDocument {
+  id         String             @id @default(uuid()) @db.Uuid
+  doctorId   String             @db.Uuid
+  doctor     DoctorProfile      @relation(fields: [doctorId], references: [userId], onDelete: Cascade)
+  kind       DoctorDocumentKind
+  fileName   String
+  mimeType   String
+  sizeBytes  Int
+  storageKey String?
+  createdAt  DateTime           @default(now())
+
+  @@index([doctorId])
+  @@map("doctor_documents")
+}
+
+model AdminCredential {
+  userId        String   @id @db.Uuid
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  passwordHash  String
+  totpSecretEnc String?
+  totpEnabled   Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("admin_credentials")
 }
 
 model OtpCode {

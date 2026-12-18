@@ -61,3 +61,52 @@ export interface PublicUser {
   gender: 'MALE' | 'FEMALE' | 'OTHER' | null;
   preferredLanguage: string | null;
 }
+
+// ---------- P1a: doctor onboarding + admin ----------
+
+export const verificationStatusSchema = z.enum(['PENDING', 'UNDER_REVIEW', 'APPROVED', 'REJECTED']);
+export type VerificationStatusValue = z.infer<typeof verificationStatusSchema>;
+
+export const doctorDocumentSchema = z.object({
+  kind: z.enum(['REGISTRATION_CERTIFICATE', 'DEGREE', 'ID_PROOF', 'OTHER']),
+  fileName: z.string().trim().min(1).max(255),
+  mimeType: z.enum(['image/jpeg', 'image/png', 'application/pdf']),
+  sizeBytes: z.number().int().min(1).max(10 * 1024 * 1024),
+});
+
+export const doctorRegisterSchema = z.object({
+  registrationToken: z.string().min(10),
+  name: z.string().trim().min(2).max(100),
+  qualifications: z.string().trim().min(2).max(200),
+  specialization: z.string().trim().min(2).max(200),
+  experienceYears: z.number().int().min(0).max(60),
+  languages: z.array(z.string().trim().min(2).max(10)).min(1).max(10),
+  registrationNumber: z.string().trim().min(3).max(50),
+  registrationCouncil: z.string().trim().min(2).max(120),
+  bio: z.string().trim().max(2000).optional(),
+  documents: z.array(doctorDocumentSchema).min(1).max(10),
+});
+export type DoctorRegisterInput = z.infer<typeof doctorRegisterSchema>;
+
+export const acceptingSchema = z.object({ accepting: z.boolean() });
+export type AcceptingInput = z.infer<typeof acceptingSchema>;
+
+export const adminLoginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(10).max(128),
+  totpCode: z.string().regex(/^\d{6}$/).optional(),
+});
+export type AdminLoginInput = z.infer<typeof adminLoginSchema>;
+
+export const totpCodeSchema = z.object({ code: z.string().regex(/^\d{6}$/) });
+export type TotpCodeInput = z.infer<typeof totpCodeSchema>;
+
+export const rejectDoctorSchema = z.object({ note: z.string().trim().min(5).max(1000) });
+export type RejectDoctorInput = z.infer<typeof rejectDoctorSchema>;
+
+export const adminDoctorListQuerySchema = z.object({
+  status: verificationStatusSchema.optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type AdminDoctorListQuery = z.infer<typeof adminDoctorListQuerySchema>;
