@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: derma-pg
+    environment:
+      POSTGRES_USER: derma
+      POSTGRES_PASSWORD: derma_dev
+      POSTGRES_DB: derma
+    ports:
+      - "5432:5432"
+    volumes:
+      - derma_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U derma -d derma"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  derma_pg:

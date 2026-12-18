@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import { validateEnv } from './env.validation';
+
+const base = {
+  NODE_ENV: 'test',
+  PORT: '3000',
+  DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
+  DATABASE_URL_UNPOOLED: 'postgresql://u:p@localhost:5432/db',
+  JWT_ACCESS_SECRET: 'a'.repeat(40),
+  JWT_REFRESH_SECRET: 'b'.repeat(40),
+};
+
+describe('validateEnv (fail-fast config guard)', () => {
+  it('parses a valid env and coerces PORT to a number', () => {
+    const env = validateEnv({ ...base });
+    expect(env.PORT).toBe(3000);
+    expect(env.OTP_DEV_MODE).toBe(false); // safe default when unset
+  });
+
+  it("treats the string 'false' as false, not truthy", () => {
+    expect(validateEnv({ ...base, OTP_DEV_MODE: 'false' }).OTP_DEV_MODE).toBe(false);
+    expect(validateEnv({ ...base, OTP_DEV_MODE: 'true' }).OTP_DEV_MODE).toBe(true);
+  });
+
+  it('rejects OTP_DEV_MODE=true in production', () => {
+    expect(() => validateEnv({ ...base, NODE_ENV: 'production', OTP_DEV_MODE: 'true' })).toThrow(
+      /OTP_DEV_MODE/,
+    );
+  });
+
+  it('allows OTP_DEV_MODE=true in staging', () => {
+    expect(validateEnv({ ...base, NODE_ENV: 'staging', OTP_DEV_MODE: 'true' }).OTP_DEV_MODE).toBe(true);
+  });
+
+  it('rejects short JWT secrets', () => {
+    expect(() => validateEnv({ ...base, JWT_ACCESS_SECRET: 'short' })).toThrow();
+  });
+
+  it('rejects a malformed DATABASE_URL', () => {
+    expect(() => validateEnv({ ...base, DATABASE_URL: 'not-a-url' })).toThrow();
+  });
+});

@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: derma
+          POSTGRES_PASSWORD: derma_test
+          POSTGRES_DB: derma_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U derma -d derma_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      # Throwaway CI-only values - NOT secrets. Real secrets live in Render/Neon.
+      NODE_ENV: test
+      DATABASE_URL: postgresql://derma:derma_test@localhost:5432/derma_test?schema=public
+      DATABASE_URL_UNPOOLED: postgresql://derma:derma_test@localhost:5432/derma_test?schema=public
+      JWT_ACCESS_SECRET: ci-only-access-secret-0000000000000000000000
+      JWT_REFRESH_SECRET: ci-only-refresh-secret-0000000000000000000000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @derma/api db:generate
+      - run: pnpm --filter @derma/api db:deploy
+      - run: pnpm turbo run lint typecheck test build
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
