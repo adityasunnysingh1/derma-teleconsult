@@ -1,9 +1,20 @@
 import { z } from 'zod';
 
+// ---------- primitives ----------
 export const PHONE_REGEX = /^\+91[6-9]\d{9}$/;
 export const phoneSchema = z
   .string()
   .regex(PHONE_REGEX, 'phone must be a valid Indian mobile in E.164 format, e.g. +919876543210');
+
+export const dateStrSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date must be YYYY-MM-DD');
+export const dobSchema = dateStrSchema.refine((v) => {
+  const d = new Date(`${v}T00:00:00.000Z`);
+  const t = d.getTime();
+  return !Number.isNaN(t) && t <= Date.now() && d.getUTCFullYear() >= 1900;
+}, 'dob must be a valid past date (year >= 1900)');
+
+export const genderSchema = z.enum(['MALE', 'FEMALE', 'OTHER']);
+export const languageSchema = z.enum(['en', 'hi']);
 
 export const OTP_LIMITS = {
   TTL_SECONDS: 300,
@@ -13,33 +24,20 @@ export const OTP_LIMITS = {
   DEV_CODE: '000000',
 } as const;
 
+// ---------- P0b: auth ----------
 export const otpRequestSchema = z.object({ phone: phoneSchema });
 export const otpVerifySchema = z.object({
   phone: phoneSchema,
   code: z.string().regex(/^\d{6}$/, 'code must be 6 digits'),
 });
-
-export const genderSchema = z.enum(['MALE', 'FEMALE', 'OTHER']);
-export const languageSchema = z.enum(['en', 'hi']);
-
 export const registerProfileSchema = z.object({
   name: z.string().trim().min(2).max(100),
   email: z.string().email().optional(),
-  dob: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'dob must be YYYY-MM-DD')
-    .refine((v) => {
-      const d = new Date(`${v}T00:00:00.000Z`);
-      const t = d.getTime();
-      return !Number.isNaN(t) && t <= Date.now() && d.getUTCFullYear() >= 1900;
-    }, 'dob must be a valid past date (year >= 1900)'),
+  dob: dobSchema,
   gender: genderSchema,
   preferredLanguage: languageSchema.default('en'),
 });
-
-export const registerSchema = registerProfileSchema.extend({
-  registrationToken: z.string().min(10),
-});
+export const registerSchema = registerProfileSchema.extend({ registrationToken: z.string().min(10) });
 export const refreshSchema = z.object({ refreshToken: z.string().min(32) });
 export const logoutSchema = refreshSchema;
 
@@ -50,7 +48,6 @@ export type RegisterInput = z.infer<typeof registerSchema>;
 export type RefreshInput = z.infer<typeof refreshSchema>;
 
 export type UserRole = 'PATIENT' | 'DOCTOR' | 'ADMIN' | 'SUPPORT';
-
 export interface PublicUser {
   id: string;
   phone: string;
@@ -63,7 +60,6 @@ export interface PublicUser {
 }
 
 // ---------- P1a: doctor onboarding + admin ----------
-
 export const verificationStatusSchema = z.enum(['PENDING', 'UNDER_REVIEW', 'APPROVED', 'REJECTED']);
 export type VerificationStatusValue = z.infer<typeof verificationStatusSchema>;
 
@@ -73,7 +69,6 @@ export const doctorDocumentSchema = z.object({
   mimeType: z.enum(['image/jpeg', 'image/png', 'application/pdf']),
   sizeBytes: z.number().int().min(1).max(10 * 1024 * 1024),
 });
-
 export const doctorRegisterSchema = z.object({
   registrationToken: z.string().min(10),
   name: z.string().trim().min(2).max(100),
@@ -112,11 +107,8 @@ export const adminDoctorListQuerySchema = z.object({
 export type AdminDoctorListQuery = z.infer<typeof adminDoctorListQuerySchema>;
 
 // ---------- P1b: availability + fees + slots + hold ----------
-
 export const consultationModeSchema = z.enum(['CHAT', 'VIDEO', 'FOLLOW_UP']);
 export type ConsultationModeValue = z.infer<typeof consultationModeSchema>;
-
-export const dateStrSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date must be YYYY-MM-DD');
 
 const startMinuteSchema = z.number().int().min(0).max(1439);
 const endMinuteSchema = z.number().int().min(1).max(1440);
@@ -183,3 +175,180 @@ export const holdSchema = z.object({
   consultationType: consultationModeSchema,
 });
 export type HoldInput = z.infer<typeof holdSchema>;
+
+// ---------- P2a: patient intake (FR-03/04/05/07) ----------
+export const skinConcernSchema = z.enum([
+  'ACNE',
+  'PIGMENTATION',
+  'RASH',
+  'ITCHING',
+  'ECZEMA',
+  'PSORIASIS',
+  'FUNGAL_INFECTION',
+  'HAIR_LOSS',
+  'DANDRUFF',
+  'NAIL_PROBLEMS',
+  'MOLE_SPOT',
+  'OTHER',
+]);
+export type SkinConcernValue = z.infer<typeof skinConcernSchema>;
+
+export const QUESTIONNAIRE_VERSION = 1;
+export const INTAKE_DISCLAIMER =
+  'This intake is not a diagnosis. A licensed dermatologist will review your information. For emergencies, seek in-person care immediately.';
+
+export interface Question {
+  key: string;
+  label: string;
+  type: 'int' | 'bool' | 'enum' | 'text';
+  required: boolean;
+  min?: number;
+  max?: number;
+  options?: string[];
+  maxLength?: number;
+}
+
+// Core questions required by FR-05 for every concern.
+export const CORE_QUESTIONS: Question[] = [
+  { key: 'durationDays', label: 'How many days have you had this problem?', type: 'int', required: true, min: 0, max: 36500 },
+  { key: 'severity', label: 'How severe is it (0 = none, 10 = worst)?', type: 'int', required: true, min: 0, max: 10 },
+  { key: 'itching', label: 'Is there itching?', type: 'bool', required: true },
+  { key: 'pain', label: 'Is there pain?', type: 'bool', required: true },
+  { key: 'worsening', label: 'Is it getting worse?', type: 'bool', required: true },
+  { key: 'previousTreatment', label: 'Have you taken any treatment for this before?', type: 'bool', required: true },
+  { key: 'previousTreatmentDetails', label: 'Details of previous treatment', type: 'text', required: false, maxLength: 1000 },
+  { key: 'currentMedications', label: 'Medicines you are currently taking', type: 'text', required: false, maxLength: 1000 },
+  { key: 'knownAllergies', label: 'Known allergies (medicine/food/other)', type: 'text', required: false, maxLength: 1000 },
+];
+
+// Concern-specific additions. Keys shared across concerns are de-duplicated.
+export const CONCERN_QUESTIONS: Record<SkinConcernValue, Question[]> = {
+  ACNE: [
+    { key: 'acneLocation', label: 'Where are the breakouts?', type: 'enum', required: true, options: ['FACE', 'CHEST', 'BACK', 'OTHER'] },
+    { key: 'oilySkin', label: 'Is your skin usually oily?', type: 'bool', required: true },
+  ],
+  PIGMENTATION: [
+    { key: 'sunExposure', label: 'Typical sun exposure', type: 'enum', required: true, options: ['LOW', 'MODERATE', 'HIGH'] },
+    { key: 'spreading', label: 'Is the affected area spreading?', type: 'bool', required: true },
+  ],
+  RASH: [
+    { key: 'fever', label: 'Do you have fever with the rash?', type: 'bool', required: true },
+    { key: 'spreading', label: 'Is the affected area spreading?', type: 'bool', required: true },
+  ],
+  ITCHING: [
+    { key: 'worseAtNight', label: 'Is itching worse at night?', type: 'bool', required: true },
+    { key: 'affectsSleep', label: 'Does it disturb your sleep?', type: 'bool', required: true },
+  ],
+  ECZEMA: [
+    { key: 'familyHistory', label: 'Any family history of eczema/asthma/allergy?', type: 'bool', required: true },
+    { key: 'flareTriggers', label: 'Known triggers (soap, weather, stress...)', type: 'text', required: false, maxLength: 500 },
+  ],
+  PSORIASIS: [
+    { key: 'scaling', label: 'Is there thick scaling?', type: 'bool', required: true },
+    { key: 'jointPain', label: 'Do you have joint pain or stiffness?', type: 'bool', required: true },
+  ],
+  FUNGAL_INFECTION: [
+    { key: 'spreading', label: 'Is the affected area spreading?', type: 'bool', required: true },
+    { key: 'moistureExposure', label: 'Frequent sweating / damp clothing?', type: 'bool', required: true },
+    { key: 'fever', label: 'Do you have fever?', type: 'bool', required: true },
+  ],
+  HAIR_LOSS: [
+    { key: 'hairLossPattern', label: 'Pattern of hair loss', type: 'enum', required: true, options: ['PATCHY', 'DIFFUSE', 'RECEDING', 'OTHER'] },
+    { key: 'recentIllness', label: 'Major illness/surgery/stress in last 3 months?', type: 'bool', required: true },
+  ],
+  DANDRUFF: [
+    { key: 'flaking', label: 'Visible flaking on scalp/shoulders?', type: 'bool', required: true },
+    { key: 'redness', label: 'Is the scalp red or inflamed?', type: 'bool', required: true },
+  ],
+  NAIL_PROBLEMS: [
+    { key: 'discoloration', label: 'Any nail colour change?', type: 'bool', required: true },
+    { key: 'painfulNails', label: 'Are the nails painful?', type: 'bool', required: true },
+  ],
+  MOLE_SPOT: [
+    { key: 'changing', label: 'Has the mole changed in size/shape/colour?', type: 'bool', required: true },
+    { key: 'bleeding', label: 'Has it bled or oozed?', type: 'bool', required: true },
+  ],
+  OTHER: [],
+};
+
+export function buildQuestionnaire(concerns: SkinConcernValue[]): Question[] {
+  const map = new Map<string, Question>();
+  for (const q of CORE_QUESTIONS) map.set(q.key, q);
+  for (const c of concerns) {
+    for (const q of CONCERN_QUESTIONS[c] ?? []) {
+      if (!map.has(q.key)) map.set(q.key, q);
+    }
+  }
+  return [...map.values()];
+}
+
+// Single source of truth for answer validation: API and clients use the same schema.
+export function answersSchemaFor(questions: Question[]): z.ZodTypeAny {
+  const shape: Record<string, z.ZodTypeAny> = {};
+  for (const q of questions) {
+    let s: z.ZodTypeAny;
+    if (q.type === 'int') s = z.number().int().min(q.min ?? 0).max(q.max ?? 100);
+    else if (q.type === 'bool') s = z.boolean();
+    else if (q.type === 'enum') s = z.enum((q.options ?? ['UNKNOWN']) as [string, ...string[]]);
+    else s = z.string().trim().max(q.maxLength ?? 1000);
+    shape[q.key] = q.required ? s : s.optional();
+  }
+  return z.object(shape).strict();
+}
+
+export const patientProfileUpdateSchema = z
+  .object({
+    name: z.string().trim().min(2).max(100).optional(),
+    email: z.string().email().optional(),
+    dob: dobSchema.optional(),
+    gender: genderSchema.optional(),
+    preferredLanguage: languageSchema.optional(),
+    allergies: z.array(z.string().trim().min(1).max(100)).max(50).optional(),
+    medications: z.array(z.string().trim().min(1).max(100)).max(50).optional(),
+    dermatologicalHistory: z.string().trim().max(4000).optional(),
+    medicalHistory: z.string().trim().max(4000).optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, 'at least one field is required');
+export type PatientProfileUpdateInput = z.infer<typeof patientProfileUpdateSchema>;
+
+export const assessmentCreateSchema = z.object({
+  concerns: z.array(skinConcernSchema).min(1).max(6),
+  otherConcern: z.string().trim().min(2).max(200).optional(),
+  answers: z.record(z.unknown()),
+});
+export type AssessmentCreateInput = z.infer<typeof assessmentCreateSchema>;
+
+export const assessmentUpdateSchema = z
+  .object({
+    concerns: z.array(skinConcernSchema).min(1).max(6).optional(),
+    otherConcern: z.string().trim().min(2).max(200).optional(),
+    answers: z.record(z.unknown()).optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, 'at least one field is required');
+export type AssessmentUpdateInput = z.infer<typeof assessmentUpdateSchema>;
+
+export const assessmentListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type AssessmentListQuery = z.infer<typeof assessmentListQuerySchema>;
+
+// FR-07 image guidance (served by the API so all clients show identical instructions).
+export const IMAGE_GUIDELINES = {
+  version: 1,
+  tips: [
+    'Use bright, even daylight; avoid direct flash and harsh shadows.',
+    'Do not apply filters, beauty modes or editing to the photos.',
+    'Clean the camera lens and hold the phone steady until the image is sharp.',
+    'Capture the whole affected area plus one close-up in focus.',
+    'Include a front view and a side view where relevant.',
+    'Remove makeup, creams or ointments from the area before photographing.',
+    'Keep clothing, jewellery and hair away from the affected skin.',
+  ],
+  avoid: [
+    'Blurry, dark or over-exposed images',
+    'Screenshots of other photos',
+    'Images with filters or watermarks',
+  ],
+  privacy: 'Photos are stored encrypted and are visible only to you and the dermatologist treating you.',
+} as const;

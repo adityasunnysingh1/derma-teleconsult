@@ -4,8 +4,10 @@ import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
+import { MedicalAccessModule } from './access/medical-access.module';
 import { AdminModule } from './admin/admin.module';
 import { AppointmentsModule } from './appointments/appointments.module';
+import { AssessmentsModule } from './assessments/assessments.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { JWT_AUDIENCE, JWT_ISSUER } from './auth/auth.constants';
@@ -13,6 +15,7 @@ import { AvailabilityModule } from './availability/availability.module';
 import { validateEnv } from './config/env.validation';
 import { DoctorsModule } from './doctors/doctors.module';
 import { HealthModule } from './health/health.module';
+import { PatientsModule } from './patients/patients.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -48,16 +51,16 @@ import { PrismaModule } from './prisma/prisma.module';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     PrismaModule,
     AuditModule,
+    MedicalAccessModule,
     HealthModule,
     AuthModule,
     DoctorsModule,
     AdminModule,
     AvailabilityModule,
     AppointmentsModule,
+    PatientsModule,
+    AssessmentsModule,
   ],
-  providers: [
-    ThrottlerGuard,
-    { provide: APP_GUARD, useExisting: ThrottlerGuard },
-  ],
+  providers: [ThrottlerGuard, { provide: APP_GUARD, useExisting: ThrottlerGuard }],
 })
 export class AppModule {}
