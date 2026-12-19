@@ -17,16 +17,14 @@ import { validateEnv } from './config/env.validation';
 import { DoctorsModule } from './doctors/doctors.module';
 import { HealthModule } from './health/health.module';
 import { ImagesModule } from './images/images.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { PatientsModule } from './patients/patients.module';
+import { PaymentsModule } from './payments/payments.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-      envFilePath: ['../../.env', '.env'],
-      validate: validateEnv,
-    }),
+    ConfigModule.forRoot({ isGlobal: true, envFilePath: ['../../.env', '.env'], validate: validateEnv }),
     LoggerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
@@ -36,8 +34,7 @@ import { PrismaModule } from './prisma/prisma.module';
             level: env === 'test' ? 'silent' : env === 'development' ? 'debug' : 'info',
             redact: { paths: ['req.headers.authorization', 'req.headers.cookie'], censor: '[REDACTED]' },
             autoLogging: { ignore: (req) => req.url === '/health' },
-            transport:
-              env === 'development' ? { target: 'pino-pretty', options: { singleLine: true } } : undefined,
+            transport: env === 'development' ? { target: 'pino-pretty', options: { singleLine: true } } : undefined,
           },
         };
       },
@@ -54,6 +51,7 @@ import { PrismaModule } from './prisma/prisma.module';
     PrismaModule,
     AuditModule,
     MedicalAccessModule,
+    NotificationsModule,
     HealthModule,
     AuthModule,
     DoctorsModule,
@@ -63,6 +61,7 @@ import { PrismaModule } from './prisma/prisma.module';
     PatientsModule,
     AssessmentsModule,
     ImagesModule,
+    PaymentsModule,
   ],
   providers: [
     ThrottlerGuard,

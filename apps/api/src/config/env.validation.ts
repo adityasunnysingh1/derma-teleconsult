@@ -23,6 +23,12 @@ export const envSchema = z
     S3_ACCESS_KEY_ID: z.string().optional(),
     S3_SECRET_ACCESS_KEY: z.string().optional(),
     S3_FORCE_PATH_STYLE: booleanFromEnv.default('false'),
+    // P4 payment provider: razorpay when all three present, else in-memory stub (dev/CI).
+    RAZORPAY_KEY_ID: z.string().optional(),
+    RAZORPAY_KEY_SECRET: z.string().optional(),
+    RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+    PAYMENT_WEBHOOK_SECRET: z.string().min(16).default('insecure-dev-stub-webhook-secret-change-me'),
+    PAYMENT_CURRENCY: z.string().length(3).default('INR'),
   })
   .refine((env) => !(env.NODE_ENV === 'production' && env.OTP_DEV_MODE), {
     message: 'OTP_DEV_MODE must be false in production',
@@ -32,6 +38,13 @@ export const envSchema = z
       env.STORAGE_DRIVER !== 's3' ||
       Boolean(env.S3_BUCKET && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY),
     { message: 'STORAGE_DRIVER=s3 requires S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY' },
+  )
+  // BR-04 safety: never run money flows in production on the insecure stub.
+  .refine(
+    (env) =>
+      env.NODE_ENV !== 'production' ||
+      Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET && env.RAZORPAY_WEBHOOK_SECRET),
+    { message: 'production requires a real payment provider (RAZORPAY_KEY_ID/SECRET/WEBHOOK_SECRET)' },
   );
 
 export type Env = z.infer<typeof envSchema>;

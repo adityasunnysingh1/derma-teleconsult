@@ -27,7 +27,7 @@ jobs:
           --health-cmd "pg_isready -U derma -d derma_test"
           --health-interval 5s --health-timeout 3s --health-retries 10
     env:
-      # Throwaway CI-only values - NOT secrets. Real secrets live in Render/Neon.
+      # Throwaway CI-only values - NOT secrets. Real secrets live in Render/Neon/Razorpay.
       NODE_ENV: test
       DATABASE_URL: postgresql://derma:derma_test@localhost:5432/derma_test?schema=public
       DATABASE_URL_UNPOOLED: postgresql://derma:derma_test@localhost:5432/derma_test?schema=public
@@ -38,6 +38,9 @@ jobs:
       ADMIN_TOTP_ENC_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
       STORAGE_DRIVER: local
       STORAGE_LOCAL_DIR: .data/ci-uploads
+      # No RAZORPAY_* -> payments use the in-memory stub. Fixed webhook secret so e2e can sign.
+      PAYMENT_WEBHOOK_SECRET: ci-only-stub-webhook-secret-000000000000
+      PAYMENT_CURRENCY: INR
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
