@@ -459,6 +459,8 @@ model Consultation {
   @@index([doctorId])
   @@index([patientId])
   @@map("consultations")
+  messages        ChatMessage[]    @relation("ConsultationMessages")
+  attachments     ChatAttachment[] @relation("ConsultationAttachments")
 }
 
 model Prescription {
@@ -496,4 +498,46 @@ model PrescriptionMedicine {
 
   @@index([prescriptionId])
   @@map("prescription_medicines")
+}
+enum ChatMessageKind {
+  TEXT
+  IMAGE
+  DOCUMENT
+  IMAGE_REQUEST
+}
+
+model ChatAttachment {
+  id             String        @id @default(uuid()) @db.Uuid
+  consultationId String        @db.Uuid
+  consultation   Consultation  @relation("ConsultationAttachments", fields: [consultationId], references: [id], onDelete: Cascade)
+  uploaderId     String        @db.Uuid
+  storageKey     String
+  thumbnailKey   String?
+  mimeType       String
+  sizeBytes      Int
+  width          Int?
+  height         Int?
+  sha256         String
+  createdAt      DateTime      @default(now())
+  messages       ChatMessage[] @relation("MessageAttachment")
+
+  @@unique([consultationId, sha256])
+  @@index([consultationId])
+  @@map("chat_attachments")
+}
+
+model ChatMessage {
+  id             String          @id @default(uuid()) @db.Uuid
+  consultationId String          @db.Uuid
+  consultation   Consultation    @relation("ConsultationMessages", fields: [consultationId], references: [id], onDelete: Cascade)
+  senderId       String          @db.Uuid
+  senderRole     Role
+  kind           ChatMessageKind
+  body           String?
+  attachmentId   String?         @db.Uuid
+  attachment     ChatAttachment? @relation("MessageAttachment", fields: [attachmentId], references: [id], onDelete: SetNull)
+  createdAt      DateTime        @default(now())
+
+  @@index([consultationId, createdAt])
+  @@map("chat_messages")
 }
