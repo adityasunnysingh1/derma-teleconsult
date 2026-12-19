@@ -450,3 +450,29 @@ export const CONSULTATION_TEMPLATES = {
   PRESCRIPTION_READY_PATIENT: 'prescription.ready.patient',
   IN_PERSON_RECOMMENDED_PATIENT: 'consultation.inperson.patient',
 } as const;
+// ---------- P5b: consultation chat + history (FR-16/20/26) ----------
+export const CHAT_LIMITS = { MAX_BYTES: 10 * 1024 * 1024, MAX_TEXT: 4000 } as const;
+
+export const chatTextSchema = z.object({ text: z.string().trim().min(1).max(4000) });
+export type ChatTextInput = z.infer<typeof chatTextSchema>;
+
+export const chatListQuerySchema = z.object({
+  after: z.string().refine((v) => !Number.isNaN(Date.parse(v)), 'after must be an ISO timestamp').optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export type ChatListQuery = z.infer<typeof chatListQuerySchema>;
+
+export const requestImagesSchema = z.object({ note: z.string().trim().max(500).optional() });
+export type RequestImagesInput = z.infer<typeof requestImagesSchema>;
+
+export const historyQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type HistoryQuery = z.infer<typeof historyQuerySchema>;
+
+export const CHAT_TEMPLATES = {
+  MESSAGE_PATIENT: 'chat.message.patient',
+  MESSAGE_DOCTOR: 'chat.message.doctor',
+  IMAGES_REQUESTED_PATIENT: 'chat.images_requested.patient',
+} as const;

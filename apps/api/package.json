@@ -11,6 +11,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "dotenv -e ../../.env -- prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
+    "db:reset": "dotenv -e ../../.env -- prisma migrate reset --force",
     "db:seed": "dotenv -e ../../.env -- node prisma/seed.mjs",
     "db:studio": "dotenv -e ../../.env -- prisma studio"
   },
