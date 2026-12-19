@@ -6,6 +6,7 @@ const PLACEHOLDERS = [
   'dev-only-placeholder-change-me-1111111111111111',
   'dev-only-placeholder-change-me-2222222222222222',
   'dev-only-placeholder-change-me-3333333333333333',
+  'dev-only-placeholder-change-me-4444444444444444',
 ];
 
 if (!existsSync('.env')) {
@@ -26,6 +27,8 @@ if (!existsSync('.env')) {
   if (!/^ADMIN_SEED_PASSWORD=/m.test(s)) appends.push('ADMIN_SEED_PASSWORD=ChangeMe-Admin-123');
   if (!/^STORAGE_DRIVER=/m.test(s)) appends.push('STORAGE_DRIVER=local');
   if (!/^STORAGE_LOCAL_DIR=/m.test(s)) appends.push('STORAGE_LOCAL_DIR=.data/uploads');
+  if (!/^PAYMENT_WEBHOOK_SECRET=/m.test(s)) appends.push(`PAYMENT_WEBHOOK_SECRET=${randomBytes(32).toString('hex')}`);
+  if (!/^PAYMENT_CURRENCY=/m.test(s)) appends.push('PAYMENT_CURRENCY=INR');
   if (appends.length) {
     appendFileSync('.env', '\n' + appends.join('\n') + '\n');
     console.log('Appended to .env: ' + appends.map((a) => a.split('=')[0]).join(', '));

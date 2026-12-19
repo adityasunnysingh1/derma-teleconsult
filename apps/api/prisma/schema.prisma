@@ -139,6 +139,7 @@ model SkinAssessment {
   redFlags             String[]         @default([])
   submittedAt          DateTime?
   consultationId       String?          @db.Uuid
+  appointments      Appointment[]   @relation("AppointmentAssessment")
   images               SkinImage[]
   createdAt            DateTime         @default(now())
   updatedAt            DateTime         @updatedAt
@@ -257,6 +258,10 @@ model Appointment {
   endsAt           DateTime          @db.Timestamptz(3)
   status           AppointmentStatus @default(HELD)
   holdExpiresAt    DateTime?
+  appointmentCode  String?          @unique
+  assessmentId     String?          @db.Uuid
+  assessment       SkinAssessment?  @relation("AppointmentAssessment", fields: [assessmentId], references: [id], onDelete: SetNull)
+  payments         Payment[]
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
@@ -350,4 +355,75 @@ model SkinImage {
   @@index([assessmentId, status])
   @@index([patientId])
   @@map("skin_images")
+}
+enum PaymentStatus {
+  PENDING
+  SUCCESSFUL
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum PaymentMethod {
+  UPI
+  CARD
+  NETBANKING
+  WALLET
+  OTHER
+}
+
+// FR-14/15. Amount is priced server-side from DoctorFee; provider ids are unique so
+// webhook replays and duplicate orders are naturally idempotent (NFR-06/12, BR-04).
+model Payment {
+  id                String          @id @default(uuid()) @db.Uuid
+  appointmentId     String          @db.Uuid
+  appointment       Appointment     @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  patientId         String          @db.Uuid
+  amountPaise       Int
+  currency          String          @default("INR")
+  status            PaymentStatus   @default(PENDING)
+  method            PaymentMethod?
+  provider          String
+  providerOrderId   String          @unique
+  providerPaymentId String?         @unique
+  requiresRefund    Boolean         @default(false)
+  failureReason     String?
+  capturedAt        DateTime?
+  refundedPaise     Int             @default(0)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([appointmentId])
+  @@index([patientId, status])
+  @@map("payments")
+}
+
+enum NotificationChannel {
+  PUSH
+  SMS
+  EMAIL
+  INAPP
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+// FR-13/30. No FK to users: a notification survives account deletion (like audit_logs).
+model Notification {
+  id                String             @id @default(uuid()) @db.Uuid
+  userId            String             @db.Uuid
+  channel           NotificationChannel
+  template          String
+  payload           Json
+  status            NotificationStatus @default(PENDING)
+  providerMessageId String?
+  error             String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([userId, createdAt])
+  @@map("notifications")
 }

@@ -374,3 +374,37 @@ export const imageVariantSchema = z.object({
   variant: z.enum(['original', 'thumbnail']).optional().default('original'),
 }).transform((obj) => obj.variant);
 export type ImageVariantValue = z.infer<typeof imageVariantSchema>;
+// ---------- P4: booking + payment (FR-11/12/13/14/15, BR-04/BR-05) ----------
+// FR-14 methods. FR-15 states are the server-authoritative payment lifecycle.
+export const paymentMethodSchema = z.enum(['UPI', 'CARD', 'NETBANKING', 'WALLET', 'OTHER']);
+export type PaymentMethodValue = z.infer<typeof paymentMethodSchema>;
+
+export const paymentStatusSchema = z.enum(['PENDING', 'SUCCESSFUL', 'FAILED', 'REFUNDED', 'PARTIALLY_REFUNDED']);
+export type PaymentStatusValue = z.infer<typeof paymentStatusSchema>;
+
+// Amount is NEVER accepted from the client — it is priced server-side from DoctorFee (BR-04/NFR-06).
+export const createPaymentOrderSchema = z.object({
+  method: paymentMethodSchema.optional(),
+  assessmentId: z.string().uuid().optional(), // optional FR-06 intake<->consultation link
+});
+export type CreatePaymentOrderInput = z.infer<typeof createPaymentOrderSchema>;
+
+export const refundPaymentSchema = z.object({
+  amountPaise: z.number().int().min(1).max(10_000_000).optional(), // omit = full remaining
+  reason: z.string().trim().min(3).max(500).optional(),
+});
+export type RefundPaymentInput = z.infer<typeof refundPaymentSchema>;
+
+// FR-13/FR-30 template ids. Kept in contracts so clients render consistent copy.
+export const NOTIFICATION_TEMPLATES = {
+  BOOKING_CONFIRMED_PATIENT: 'booking.confirmed.patient',
+  BOOKING_CONFIRMED_DOCTOR: 'booking.confirmed.doctor',
+  PAYMENT_FAILED_PATIENT: 'payment.failed.patient',
+  PAYMENT_REFUNDED_PATIENT: 'payment.refunded.patient',
+} as const;
+
+export const PAYMENT_LIMITS = {
+  MIN_Paise: 0,            // free follow-ups allowed
+  MAX_Paise: 10_000_000,   // 1 lakh rupees ceiling
+  DEFAULT_CURRENCY: 'INR',
+} as const;

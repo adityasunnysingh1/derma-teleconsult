@@ -18,6 +18,7 @@ describe('validateEnv (fail-fast config guard)', () => {
     expect(env.PORT).toBe(3000);
     expect(env.OTP_DEV_MODE).toBe(false);
     expect(env.STORAGE_DRIVER).toBe('local');
+    expect(env.PAYMENT_CURRENCY).toBe('INR');
   });
 
   it("treats the string 'false' as false, not truthy", () => {
@@ -26,9 +27,7 @@ describe('validateEnv (fail-fast config guard)', () => {
   });
 
   it('rejects OTP_DEV_MODE=true in production', () => {
-    expect(() => validateEnv({ ...base, NODE_ENV: 'production', OTP_DEV_MODE: 'true' })).toThrow(
-      /OTP_DEV_MODE/,
-    );
+    expect(() => validateEnv({ ...base, NODE_ENV: 'production', OTP_DEV_MODE: 'true' })).toThrow(/OTP_DEV_MODE/);
   });
 
   it('allows OTP_DEV_MODE=true in staging', () => {
@@ -55,12 +54,23 @@ describe('validateEnv (fail-fast config guard)', () => {
   it('requires S3 credentials when the s3 driver is selected', () => {
     expect(() => validateEnv({ ...base, STORAGE_DRIVER: 's3' })).toThrow(/S3_BUCKET/);
     const ok = validateEnv({
-      ...base,
-      STORAGE_DRIVER: 's3',
-      S3_BUCKET: 'derma-images',
-      S3_ACCESS_KEY_ID: 'key',
-      S3_SECRET_ACCESS_KEY: 'secret',
+      ...base, STORAGE_DRIVER: 's3', S3_BUCKET: 'derma-images',
+      S3_ACCESS_KEY_ID: 'key', S3_SECRET_ACCESS_KEY: 'secret',
     });
     expect(ok.STORAGE_DRIVER).toBe('s3');
+  });
+
+  it('allows the payment stub outside production (dev/test/staging)', () => {
+    expect(validateEnv({ ...base, NODE_ENV: 'test' }).RAZORPAY_KEY_ID).toBeUndefined();
+    expect(validateEnv({ ...base, NODE_ENV: 'staging' }).PAYMENT_WEBHOOK_SECRET).toBeTruthy();
+  });
+
+  it('BR-04 guard: rejects production with no real payment provider', () => {
+    expect(() => validateEnv({ ...base, NODE_ENV: 'production' })).toThrow(/payment provider/);
+    const ok = validateEnv({
+      ...base, NODE_ENV: 'production',
+      RAZORPAY_KEY_ID: 'rzp_live_x', RAZORPAY_KEY_SECRET: 'sec_x', RAZORPAY_WEBHOOK_SECRET: 'wh_x',
+    });
+    expect(ok.RAZORPAY_KEY_ID).toBe('rzp_live_x');
   });
 });
