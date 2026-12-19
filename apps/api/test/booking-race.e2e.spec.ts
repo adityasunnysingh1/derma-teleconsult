@@ -142,7 +142,11 @@ describe('BR-06 overlapping-appointment prevention (race)', () => {
     const taken = responses.filter((r) => r.status === 409);
     expect(created).toHaveLength(1);
     expect(taken).toHaveLength(19);
-    for (const r of taken) expect(r.body.code).toBe('SLOT_TAKEN');
+    // Losers are 409 either from the pre-check (SLOT_UNAVAILABLE) or the DB race (SLOT_TAKEN).
+    // Both are correct; the invariant is exactly one winner and no duplicate hold.
+    for (const r of taken) expect(['SLOT_TAKEN', 'SLOT_UNAVAILABLE']).toContain(r.body.code);
+    const heldRows = await prisma.appointment.count({ where: { doctorId: doc.id, startsAt: new Date(startsAt), status: 'HELD' } });
+    expect(heldRows).toBe(1);
 
     const slots = await http().get(`/api/v1/doctors/${doc.id}/slots?date=${doc.date}`).expect(200);
     const day = slots.body.days.find((d: { date: string }) => d.date === doc.date);
