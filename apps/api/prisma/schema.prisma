@@ -104,6 +104,8 @@ model User {
   appointments    Appointment[]
 
   @@map("users")
+  consultations    Consultation[] @relation("ConsultationPatient")
+  prescriptions    Prescription[] @relation("PrescriptionPatient")
 }
 
 model PatientProfile {
@@ -146,6 +148,7 @@ model SkinAssessment {
 
   @@index([patientId, status])
   @@map("skin_assessments")
+  consultations    Consultation[] @relation("ConsultationAssessment")
 }
 
 model DoctorProfile {
@@ -175,6 +178,8 @@ model DoctorProfile {
 
   @@index([verificationStatus])
   @@map("doctor_profiles")
+  consultations    Consultation[] @relation("ConsultationDoctor")
+  prescriptions    Prescription[] @relation("PrescriptionDoctor")
 }
 
 model DoctorDocument {
@@ -268,6 +273,7 @@ model Appointment {
   @@index([doctorId, startsAt])
   @@index([patientId, status])
   @@map("appointments")
+  consultation     Consultation?  @relation("AppointmentConsultation")
 }
 
 model OtpCode {
@@ -426,4 +432,68 @@ model Notification {
 
   @@index([userId, createdAt])
   @@map("notifications")
+}
+model Consultation {
+  id                      String          @id @default(uuid()) @db.Uuid
+  appointmentId           String          @unique @db.Uuid
+  appointment             Appointment     @relation("AppointmentConsultation", fields: [appointmentId], references: [id], onDelete: Cascade)
+  doctorId                String          @db.Uuid
+  doctor                  DoctorProfile   @relation("ConsultationDoctor", fields: [doctorId], references: [userId], onDelete: Cascade)
+  patientId               String          @db.Uuid
+  patient                 User            @relation("ConsultationPatient", fields: [patientId], references: [id], onDelete: Cascade)
+  assessmentId            String?         @db.Uuid
+  assessment              SkinAssessment? @relation("ConsultationAssessment", fields: [assessmentId], references: [id], onDelete: SetNull)
+  type                    ConsultationMode
+  assessmentText          String?
+  diagnosis               String?
+  severity                Int?
+  treatmentRecommendation String?
+  advice                  String?
+  recommendInPerson       Boolean         @default(false)
+  inPersonReason          String?
+  startedAt               DateTime?
+  completedAt             DateTime?
+  prescriptions           Prescription[]  @relation("PrescriptionConsultation")
+  createdAt               DateTime        @default(now())
+
+  @@index([doctorId])
+  @@index([patientId])
+  @@map("consultations")
+}
+
+model Prescription {
+  id                String                 @id @default(uuid()) @db.Uuid
+  consultationId    String                 @db.Uuid
+  consultation      Consultation           @relation("PrescriptionConsultation", fields: [consultationId], references: [id], onDelete: Cascade)
+  doctorId          String                 @db.Uuid
+  doctor            DoctorProfile          @relation("PrescriptionDoctor", fields: [doctorId], references: [userId], onDelete: Cascade)
+  patientId         String                 @db.Uuid
+  patient           User                   @relation("PrescriptionPatient", fields: [patientId], references: [id], onDelete: Cascade)
+  date              DateTime               @default(now())
+  assessmentSummary String?
+  instructions      String?
+  followUpNote      String?
+  followUpAt        DateTime?
+  medicines         PrescriptionMedicine[] @relation("PrescriptionMedicines")
+  createdAt         DateTime               @default(now())
+
+  @@index([consultationId])
+  @@index([doctorId])
+  @@index([patientId])
+  @@map("prescriptions")
+}
+
+model PrescriptionMedicine {
+  id             String       @id @default(uuid()) @db.Uuid
+  prescriptionId String       @db.Uuid
+  prescription   Prescription @relation("PrescriptionMedicines", fields: [prescriptionId], references: [id], onDelete: Cascade)
+  name           String
+  dosage         String
+  frequency      String
+  duration       String?
+  instructions   String?
+  createdAt      DateTime     @default(now())
+
+  @@index([prescriptionId])
+  @@map("prescription_medicines")
 }
