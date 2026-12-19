@@ -13,6 +13,8 @@ import { AuthModule } from './auth/auth.module';
 import { JWT_AUDIENCE, JWT_ISSUER } from './auth/auth.constants';
 import { AvailabilityModule } from './availability/availability.module';
 import { MulterExceptionFilter } from './common/multer-exception.filter';
+import { ConsultationsModule } from './consultations/consultations.module';
+import { PrescriptionsModule } from './prescriptions/prescriptions.module';
 import { validateEnv } from './config/env.validation';
 import { DoctorsModule } from './doctors/doctors.module';
 import { HealthModule } from './health/health.module';
@@ -62,6 +64,8 @@ import { PrismaModule } from './prisma/prisma.module';
     AssessmentsModule,
     ImagesModule,
     PaymentsModule,
+    ConsultationsModule,
+    PrescriptionsModule,
   ],
   providers: [
     ThrottlerGuard,

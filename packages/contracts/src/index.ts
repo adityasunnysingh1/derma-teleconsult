@@ -408,3 +408,45 @@ export const PAYMENT_LIMITS = {
   MAX_Paise: 10_000_000,   // 1 lakh rupees ceiling
   DEFAULT_CURRENCY: 'INR',
 } as const;
+// ---------- P5a: consultation lifecycle + prescription (FR-18/19/21/22/23, BR-03/BR-08) ----------
+export const prescriptionMedicineSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  dosage: z.string().trim().min(1).max(100),
+  frequency: z.string().trim().min(1).max(100),
+  duration: z.string().trim().max(100).optional(),
+  instructions: z.string().trim().max(1000).optional(),
+});
+export const createPrescriptionSchema = z.object({
+  medicines: z.array(prescriptionMedicineSchema).min(1).max(30),
+  assessmentSummary: z.string().trim().max(2000).optional(),
+  instructions: z.string().trim().max(2000).optional(),
+  followUpNote: z.string().trim().max(1000).optional(),
+  followUpAt: z.string().refine((v) => !Number.isNaN(Date.parse(v)), 'followUpAt must be an ISO timestamp').optional(),
+});
+export type CreatePrescriptionInput = z.infer<typeof createPrescriptionSchema>;
+
+export const recordAssessmentSchema = z
+  .object({
+    assessmentText: z.string().trim().max(4000).optional(),
+    diagnosis: z.string().trim().max(500).optional(),
+    severity: z.number().int().min(0).max(10).optional(),
+    treatmentRecommendation: z.string().trim().max(2000).optional(),
+    advice: z.string().trim().max(2000).optional(),
+    recommendInPerson: z.boolean().optional(),
+    inPersonReason: z.string().trim().max(1000).optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, 'at least one field is required');
+export type RecordAssessmentInput = z.infer<typeof recordAssessmentSchema>;
+
+export const cancelSchema = z.object({ reason: z.string().trim().max(500).optional() });
+export type CancelInput = z.infer<typeof cancelSchema>;
+
+export const CONSULTATION_TEMPLATES = {
+  CONSULTATION_ACCEPTED_PATIENT: 'consultation.accepted.patient',
+  CONSULTATION_STARTED_PATIENT: 'consultation.started.patient',
+  CONSULTATION_COMPLETED_PATIENT: 'consultation.completed.patient',
+  CONSULTATION_CANCELLED_PATIENT: 'consultation.cancelled.patient',
+  CONSULTATION_CANCELLED_DOCTOR: 'consultation.cancelled.doctor',
+  PRESCRIPTION_READY_PATIENT: 'prescription.ready.patient',
+  IN_PERSON_RECOMMENDED_PATIENT: 'consultation.inperson.patient',
+} as const;
