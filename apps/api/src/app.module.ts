@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
@@ -12,19 +12,23 @@ import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { JWT_AUDIENCE, JWT_ISSUER } from './auth/auth.constants';
 import { AvailabilityModule } from './availability/availability.module';
+import { MulterExceptionFilter } from './common/multer-exception.filter';
+import { DiscoveryModule } from './discovery/discovery.module';
+import { ChatModule } from './chat/chat.module';
+import { ConsultationsModule } from './consultations/consultations.module';
+import { PrescriptionsModule } from './prescriptions/prescriptions.module';
 import { validateEnv } from './config/env.validation';
 import { DoctorsModule } from './doctors/doctors.module';
 import { HealthModule } from './health/health.module';
+import { ImagesModule } from './images/images.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { PatientsModule } from './patients/patients.module';
+import { PaymentsModule } from './payments/payments.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-      envFilePath: ['../../.env', '.env'],
-      validate: validateEnv,
-    }),
+    ConfigModule.forRoot({ isGlobal: true, envFilePath: ['../../.env', '.env'], validate: validateEnv }),
     LoggerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
@@ -34,8 +38,7 @@ import { PrismaModule } from './prisma/prisma.module';
             level: env === 'test' ? 'silent' : env === 'development' ? 'debug' : 'info',
             redact: { paths: ['req.headers.authorization', 'req.headers.cookie'], censor: '[REDACTED]' },
             autoLogging: { ignore: (req) => req.url === '/health' },
-            transport:
-              env === 'development' ? { target: 'pino-pretty', options: { singleLine: true } } : undefined,
+            transport: env === 'development' ? { target: 'pino-pretty', options: { singleLine: true } } : undefined,
           },
         };
       },
@@ -52,6 +55,7 @@ import { PrismaModule } from './prisma/prisma.module';
     PrismaModule,
     AuditModule,
     MedicalAccessModule,
+    NotificationsModule,
     HealthModule,
     AuthModule,
     DoctorsModule,
@@ -60,7 +64,17 @@ import { PrismaModule } from './prisma/prisma.module';
     AppointmentsModule,
     PatientsModule,
     AssessmentsModule,
+    ImagesModule,
+    PaymentsModule,
+    ConsultationsModule,
+    ChatModule,
+    DiscoveryModule,
+    PrescriptionsModule,
   ],
-  providers: [ThrottlerGuard, { provide: APP_GUARD, useExisting: ThrottlerGuard }],
+  providers: [
+    ThrottlerGuard,
+    { provide: APP_GUARD, useExisting: ThrottlerGuard },
+    { provide: APP_FILTER, useClass: MulterExceptionFilter },
+  ],
 })
 export class AppModule {}

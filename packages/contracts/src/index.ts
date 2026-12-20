@@ -352,3 +352,163 @@ export const IMAGE_GUIDELINES = {
   ],
   privacy: 'Photos are stored encrypted and are visible only to you and the dermatologist treating you.',
 } as const;
+// ---------- P2b: skin image pipeline (FR-06, NFR-13) ----------
+export const IMAGE_LIMITS = {
+  MIN_BYTES: 1024,
+  MAX_BYTES: 10 * 1024 * 1024,
+  MIN_EDGE: 200,
+  MAX_EDGE: 8000,
+  OUTPUT_MAX_EDGE: 2560,
+  THUMB_MAX_EDGE: 320,
+  MAX_INPUT_PIXELS: 40_000_000,
+  MAX_PER_ASSESSMENT: 12,
+} as const;
+
+export const skinImageKindSchema = z.enum(['FRONT', 'SIDE', 'CLOSE_UP', 'OTHER']);
+export type SkinImageKindValue = z.infer<typeof skinImageKindSchema>;
+
+export const imageUploadSchema = z.object({ kind: skinImageKindSchema });
+export type ImageUploadInput = z.infer<typeof imageUploadSchema>;
+
+export const imageVariantSchema = z.object({
+  variant: z.enum(['original', 'thumbnail']).optional().default('original'),
+}).transform((obj) => obj.variant);
+export type ImageVariantValue = z.infer<typeof imageVariantSchema>;
+// ---------- P4: booking + payment (FR-11/12/13/14/15, BR-04/BR-05) ----------
+// FR-14 methods. FR-15 states are the server-authoritative payment lifecycle.
+export const paymentMethodSchema = z.enum(['UPI', 'CARD', 'NETBANKING', 'WALLET', 'OTHER']);
+export type PaymentMethodValue = z.infer<typeof paymentMethodSchema>;
+
+export const paymentStatusSchema = z.enum(['PENDING', 'SUCCESSFUL', 'FAILED', 'REFUNDED', 'PARTIALLY_REFUNDED']);
+export type PaymentStatusValue = z.infer<typeof paymentStatusSchema>;
+
+// Amount is NEVER accepted from the client — it is priced server-side from DoctorFee (BR-04/NFR-06).
+export const createPaymentOrderSchema = z.object({
+  method: paymentMethodSchema.optional(),
+  assessmentId: z.string().uuid().optional(), // optional FR-06 intake<->consultation link
+});
+export type CreatePaymentOrderInput = z.infer<typeof createPaymentOrderSchema>;
+
+export const refundPaymentSchema = z.object({
+  amountPaise: z.number().int().min(1).max(10_000_000).optional(), // omit = full remaining
+  reason: z.string().trim().min(3).max(500).optional(),
+});
+export type RefundPaymentInput = z.infer<typeof refundPaymentSchema>;
+
+// FR-13/FR-30 template ids. Kept in contracts so clients render consistent copy.
+export const NOTIFICATION_TEMPLATES = {
+  BOOKING_CONFIRMED_PATIENT: 'booking.confirmed.patient',
+  BOOKING_CONFIRMED_DOCTOR: 'booking.confirmed.doctor',
+  PAYMENT_FAILED_PATIENT: 'payment.failed.patient',
+  PAYMENT_REFUNDED_PATIENT: 'payment.refunded.patient',
+} as const;
+
+export const PAYMENT_LIMITS = {
+  MIN_Paise: 0,            // free follow-ups allowed
+  MAX_Paise: 10_000_000,   // 1 lakh rupees ceiling
+  DEFAULT_CURRENCY: 'INR',
+} as const;
+// ---------- P5a: consultation lifecycle + prescription (FR-18/19/21/22/23, BR-03/BR-08) ----------
+export const prescriptionMedicineSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  dosage: z.string().trim().min(1).max(100),
+  frequency: z.string().trim().min(1).max(100),
+  duration: z.string().trim().max(100).optional(),
+  instructions: z.string().trim().max(1000).optional(),
+});
+export const createPrescriptionSchema = z.object({
+  medicines: z.array(prescriptionMedicineSchema).min(1).max(30),
+  assessmentSummary: z.string().trim().max(2000).optional(),
+  instructions: z.string().trim().max(2000).optional(),
+  followUpNote: z.string().trim().max(1000).optional(),
+  followUpAt: z.string().refine((v) => !Number.isNaN(Date.parse(v)), 'followUpAt must be an ISO timestamp').optional(),
+});
+export type CreatePrescriptionInput = z.infer<typeof createPrescriptionSchema>;
+
+export const recordAssessmentSchema = z
+  .object({
+    assessmentText: z.string().trim().max(4000).optional(),
+    diagnosis: z.string().trim().max(500).optional(),
+    severity: z.number().int().min(0).max(10).optional(),
+    treatmentRecommendation: z.string().trim().max(2000).optional(),
+    advice: z.string().trim().max(2000).optional(),
+    recommendInPerson: z.boolean().optional(),
+    inPersonReason: z.string().trim().max(1000).optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, 'at least one field is required');
+export type RecordAssessmentInput = z.infer<typeof recordAssessmentSchema>;
+
+export const cancelSchema = z.object({ reason: z.string().trim().max(500).optional() });
+export type CancelInput = z.infer<typeof cancelSchema>;
+
+export const CONSULTATION_TEMPLATES = {
+  CONSULTATION_ACCEPTED_PATIENT: 'consultation.accepted.patient',
+  CONSULTATION_STARTED_PATIENT: 'consultation.started.patient',
+  CONSULTATION_COMPLETED_PATIENT: 'consultation.completed.patient',
+  CONSULTATION_CANCELLED_PATIENT: 'consultation.cancelled.patient',
+  CONSULTATION_CANCELLED_DOCTOR: 'consultation.cancelled.doctor',
+  PRESCRIPTION_READY_PATIENT: 'prescription.ready.patient',
+  IN_PERSON_RECOMMENDED_PATIENT: 'consultation.inperson.patient',
+} as const;
+// ---------- P5b: consultation chat + history (FR-16/20/26) ----------
+export const CHAT_LIMITS = { MAX_BYTES: 10 * 1024 * 1024, MAX_TEXT: 4000 } as const;
+
+export const chatTextSchema = z.object({ text: z.string().trim().min(1).max(4000) });
+export type ChatTextInput = z.infer<typeof chatTextSchema>;
+
+export const chatListQuerySchema = z.object({
+  after: z.string().refine((v) => !Number.isNaN(Date.parse(v)), 'after must be an ISO timestamp').optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export type ChatListQuery = z.infer<typeof chatListQuerySchema>;
+
+export const requestImagesSchema = z.object({ note: z.string().trim().max(500).optional() });
+export type RequestImagesInput = z.infer<typeof requestImagesSchema>;
+
+export const historyQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type HistoryQuery = z.infer<typeof historyQuerySchema>;
+
+export const CHAT_TEMPLATES = {
+  MESSAGE_PATIENT: 'chat.message.patient',
+  MESSAGE_DOCTOR: 'chat.message.doctor',
+  IMAGES_REQUESTED_PATIENT: 'chat.images_requested.patient',
+} as const;
+// ---------- P6: doctor discovery + self-service profile (FR-08/09/10) ----------
+export const doctorGenderSchema = z.enum(['MALE', 'FEMALE', 'OTHER']);
+export type DoctorGenderValue = z.infer<typeof doctorGenderSchema>;
+
+export const discoverySortSchema = z.enum(['experience', 'name', 'newest']);
+export type DiscoverySortValue = z.infer<typeof discoverySortSchema>;
+
+// Every filter is applied SERVER-SIDE in the DB query (no post-pagination JS filtering).
+// q is a trigram ILIKE across name/specialization/qualifications/bio.
+export const discoveryQuerySchema = z.object({
+  q: z.string().trim().min(1).max(200).optional(),
+  specialization: z.string().trim().min(1).max(200).optional(),
+  language: z.string().trim().min(1).max(40).optional(),
+  gender: doctorGenderSchema.optional(),
+  experienceMin: z.coerce.number().int().min(0).max(80).optional(),
+  mode: consultationModeSchema.optional(),
+  maxFeePaise: z.coerce.number().int().min(0).max(10_000_000).optional(),
+  isAccepting: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+  sort: discoverySortSchema.default('experience'),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type DiscoveryQuery = z.infer<typeof discoveryQuerySchema>;
+
+// FR-10: a doctor edits ONLY their own public-facing profile. registrationNumber,
+// qualifications, specialization and verification fields stay admin/onboarding-owned (BR-07).
+export const doctorProfileEditSchema = z
+  .object({
+    bio: z.string().trim().max(2000).optional(),
+    languages: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
+    gender: doctorGenderSchema.optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, 'at least one field is required');
+export type DoctorProfileEditInput = z.infer<typeof doctorProfileEditSchema>;
+
+export const DISCOVERY_LIMITS = { MAX_PAGE_SIZE: 50, DEFAULT_PAGE_SIZE: 20 } as const;
