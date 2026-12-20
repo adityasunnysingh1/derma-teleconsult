@@ -159,6 +159,7 @@ model DoctorProfile {
   specialization         String
   experienceYears        Int
   languages              String[]
+  gender                   DoctorGender?
   registrationNumber     String                  @unique
   registrationCouncil    String
   bio                    String?
@@ -177,6 +178,9 @@ model DoctorProfile {
   updatedAt              DateTime                @updatedAt
 
   @@index([verificationStatus])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([specialization(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([qualifications(ops: raw("gin_trgm_ops"))], type: Gin)
   @@map("doctor_profiles")
   consultations    Consultation[] @relation("ConsultationDoctor")
   prescriptions    Prescription[] @relation("PrescriptionDoctor")
@@ -540,4 +544,9 @@ model ChatMessage {
 
   @@index([consultationId, createdAt])
   @@map("chat_messages")
+}
+enum DoctorGender {
+  MALE
+  FEMALE
+  OTHER
 }
