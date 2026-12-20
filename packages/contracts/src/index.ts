@@ -476,3 +476,31 @@ export const CHAT_TEMPLATES = {
   MESSAGE_DOCTOR: 'chat.message.doctor',
   IMAGES_REQUESTED_PATIENT: 'chat.images_requested.patient',
 } as const;
+// ---------- P6: doctor discovery + self-service profile (FR-08/09/10 ----------
+export const doctorGenderSchema = z.enum(['MALE', 'FEMALE', 'OTHER']);
+export type DoctorGenderValue = z.infer<typeof doctorGenderSchema>;
+export const discoverySortSchema = z.enum(['experience', 'name', 'newest']);
+export type DiscoverySortValue = z.infer<typeof discoverySortSchema>;
+export const discoveryQuerySchema = z.object({
+  q: z.string().trim().min(1).max(200).optional(),
+  specialization: z.string().trim().min(1).max(200).optional(),
+  language: z.string().trim().min(1).max(40).optional(),
+  gender: doctorGenderSchema.optional(),
+  experienceMin: z.coerce.number().int().min(0).max(80).optional(),
+  mode: consultationModeSchema.optional(),
+  maxFeePaise: z.coerce.number().int().min(0).max(10_000_000).optional(),
+  isAccepting: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+  sort: discoverySortSchema.default('experience'),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type DiscoveryQuery = z.infer<typeof discoveryQuerySchema>;
+export const doctorProfileEditSchema = z
+  .object({
+    bio: z.string().trim().max(2000).optional(),
+    languages: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
+    gender: doctorGenderSchema.optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, 'at least one field is required');
+export type DoctorProfileEditInput = z.infer<typeof doctorProfileEditSchema>;
+export const DISCOVERY_LIMITS = { MAX_PAGE_SIZE: 50, DEFAULT_PAGE_SIZE: 20 } as const;
