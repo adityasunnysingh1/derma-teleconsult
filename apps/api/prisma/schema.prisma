@@ -280,6 +280,11 @@ model Appointment {
   @@index([patientId, status])
   @@map("appointments")
   consultation     Consultation?  @relation("AppointmentConsultation")
+  followUpOfId     String?       @db.Uuid
+  followUpOf       Appointment?  @relation("FollowUpChain", fields: [followUpOfId], references: [id], onDelete: SetNull)
+  followUps        Appointment[] @relation("FollowUpChain")
+  reminderSentAt   DateTime?
+  @@index([followUpOfId])
 }
 
 model OtpCode {

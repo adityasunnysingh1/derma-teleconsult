@@ -13,6 +13,7 @@ import { AuthModule } from './auth/auth.module';
 import { JWT_AUDIENCE, JWT_ISSUER } from './auth/auth.constants';
 import { AvailabilityModule } from './availability/availability.module';
 import { MulterExceptionFilter } from './common/multer-exception.filter';
+import { FollowUpsModule } from './followups/followups.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { DiscoveryModule } from './discovery/discovery.module';
 import { ChatModule } from './chat/chat.module';
@@ -71,6 +72,7 @@ import { PrismaModule } from './prisma/prisma.module';
     ChatModule,
     DiscoveryModule,
     ReviewsModule,
+    FollowUpsModule,
     PrescriptionsModule,
   ],
   providers: [
