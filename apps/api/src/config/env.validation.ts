@@ -14,6 +14,12 @@ export const envSchema = z
     JWT_ACCESS_SECRET: z.string().min(32),
     JWT_REFRESH_SECRET: z.string().min(32),
     OTP_PEPPER: z.string().min(32),
+    // FR-01/02 OTP transport (MSG91). Optional here so non-prod boots unchanged;
+    // defaults live in selectOtpSender. Production enforcement is a separate refine.
+    MSG91_AUTH_KEY: z.string().min(8).optional(),
+    MSG91_TEMPLATE_ID: z.string().min(4).optional(),
+    MSG91_OTP_VAR: z.string().min(1).max(32).optional(),
+    MSG91_BASE_URL: z.string().url().optional(),
     ADMIN_TOTP_ENC_KEY: z.string().regex(/^[0-9a-f]{64}$/, 'must be 64 hex chars (32 bytes)'),
     STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
     STORAGE_LOCAL_DIR: z.string().min(1).default('.data/uploads'),

@@ -5,8 +5,9 @@ import { UsersModule } from '../users/users.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
+import { selectOtpSender } from './msg91-otp-sender';
 import { OtpService } from './otp.service';
-import { ConsoleOtpSender, OTP_SENDER, UnconfiguredOtpSender } from './otp-sender';
+import { OTP_SENDER } from './otp-sender';
 
 @Module({
   imports: [UsersModule],
@@ -18,8 +19,8 @@ import { ConsoleOtpSender, OTP_SENDER, UnconfiguredOtpSender } from './otp-sende
     {
       provide: OTP_SENDER,
       inject: [ConfigService],
-      useFactory: (config: ConfigService) =>
-        config.getOrThrow<boolean>('OTP_DEV_MODE') ? new ConsoleOtpSender() : new UnconfiguredOtpSender(),
+      // dev/test -> console; configured -> MSG91; otherwise fail loudly (SMS_NOT_CONFIGURED).
+      useFactory: (config: ConfigService) => selectOtpSender(config),
     },
   ],
   exports: [AuthService],
