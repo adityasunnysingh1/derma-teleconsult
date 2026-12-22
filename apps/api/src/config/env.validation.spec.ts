@@ -70,7 +70,15 @@ describe('validateEnv (fail-fast config guard)', () => {
     const ok = validateEnv({
       ...base, NODE_ENV: 'production',
       RAZORPAY_KEY_ID: 'rzp_live_x', RAZORPAY_KEY_SECRET: 'sec_x', RAZORPAY_WEBHOOK_SECRET: 'wh_x',
+      MSG91_AUTH_KEY: 'msg91_key_x', MSG91_TEMPLATE_ID: 'tpl_x',
     });
     expect(ok.RAZORPAY_KEY_ID).toBe('rzp_live_x');
+  });
+
+  it('FR-01 guard: rejects production with no real SMS provider', () => {
+    expect(() => validateEnv({
+      ...base, NODE_ENV: 'production',
+      RAZORPAY_KEY_ID: 'rzp_live_x', RAZORPAY_KEY_SECRET: 'sec_x', RAZORPAY_WEBHOOK_SECRET: 'wh_x',
+    })).toThrow(/SMS provider/);
   });
 });

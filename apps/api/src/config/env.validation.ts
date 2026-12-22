@@ -51,6 +51,11 @@ export const envSchema = z
       env.NODE_ENV !== 'production' ||
       Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET && env.RAZORPAY_WEBHOOK_SECRET),
     { message: 'production requires a real payment provider (RAZORPAY_KEY_ID/SECRET/WEBHOOK_SECRET)' },
+  )
+  // FR-01/02: never boot production unable to deliver login OTPs.
+  .refine(
+    (env) => env.NODE_ENV !== 'production' || Boolean(env.MSG91_AUTH_KEY && env.MSG91_TEMPLATE_ID),
+    { message: 'production requires a real SMS provider (MSG91_AUTH_KEY/MSG91_TEMPLATE_ID)' },
   );
 
 export type Env = z.infer<typeof envSchema>;
