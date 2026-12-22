@@ -13,7 +13,7 @@ function toDto(d: Doc) {
   return {
     id: d.userId, name: d.name, specialization: d.specialization, qualifications: d.qualifications,
     experienceYears: d.experienceYears, languages: d.languages, gender: d.gender, bio: d.bio,
-    isAccepting: d.isAccepting, fees: d.fees.map((f) => ({ mode: f.mode, amountPaise: f.amountPaise })),
+    isAccepting: d.isAccepting, ratingAvg: d.ratingAvg, ratingCount: d.ratingCount, fees: d.fees.map((f) => ({ mode: f.mode, amountPaise: f.amountPaise })),
   };
 }
 
@@ -38,6 +38,7 @@ export class DiscoveryService {
   private orderBy(sort: DiscoveryQuery['sort']): Prisma.DoctorProfileOrderByWithRelationInput[] {
     if (sort === 'name') return [{ name: 'asc' }];
     if (sort === 'newest') return [{ createdAt: 'desc' }];
+    if (sort === 'rating') return [{ ratingAvg: 'desc' }, { ratingCount: 'desc' }, { name: 'asc' }];
     return [{ experienceYears: 'desc' }, { name: 'asc' }];
   }
 

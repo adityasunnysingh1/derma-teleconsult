@@ -170,6 +170,8 @@ model DoctorProfile {
   verifiedAt             DateTime?
   verifiedById           String?                 @db.Uuid
   isAccepting            Boolean                 @default(false)
+  ratingAvg              Float?
+  ratingCount            Int                     @default(0)
   documents              DoctorDocument[]
   availabilityRules      AvailabilityRule[]
   availabilityExceptions AvailabilityException[]
@@ -182,6 +184,7 @@ model DoctorProfile {
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
   @@index([specialization(ops: raw("gin_trgm_ops"))], type: Gin)
   @@index([qualifications(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([ratingAvg(sort: Desc), ratingCount(sort: Desc), name])
   @@map("doctor_profiles")
   consultations    Consultation[] @relation("ConsultationDoctor")
   prescriptions    Prescription[] @relation("PrescriptionDoctor")

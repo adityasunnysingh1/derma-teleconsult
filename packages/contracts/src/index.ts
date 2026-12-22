@@ -479,7 +479,7 @@ export const CHAT_TEMPLATES = {
 // ---------- P6: doctor discovery + self-service profile (FR-08/09/10 ----------
 export const doctorGenderSchema = z.enum(['MALE', 'FEMALE', 'OTHER']);
 export type DoctorGenderValue = z.infer<typeof doctorGenderSchema>;
-export const discoverySortSchema = z.enum(['experience', 'name', 'newest']);
+export const discoverySortSchema = z.enum(['experience', 'name', 'newest', 'rating']);
 export type DiscoverySortValue = z.infer<typeof discoverySortSchema>;
 export const discoveryQuerySchema = z.object({
   q: z.string().trim().min(1).max(200).optional(),
