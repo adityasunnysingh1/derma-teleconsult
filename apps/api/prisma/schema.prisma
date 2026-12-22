@@ -106,6 +106,7 @@ model User {
   @@map("users")
   consultations    Consultation[] @relation("ConsultationPatient")
   prescriptions    Prescription[] @relation("PrescriptionPatient")
+  reviews          Review[]         @relation("PatientReviews")
 }
 
 model PatientProfile {
@@ -184,6 +185,7 @@ model DoctorProfile {
   @@map("doctor_profiles")
   consultations    Consultation[] @relation("ConsultationDoctor")
   prescriptions    Prescription[] @relation("PrescriptionDoctor")
+  reviews          Review[]         @relation("DoctorReviews")
 }
 
 model DoctorDocument {
@@ -465,6 +467,7 @@ model Consultation {
   @@map("consultations")
   messages        ChatMessage[]    @relation("ConsultationMessages")
   attachments     ChatAttachment[] @relation("ConsultationAttachments")
+  review           Review?          @relation("ConsultationReview")
 }
 
 model Prescription {
@@ -549,4 +552,20 @@ enum DoctorGender {
   MALE
   FEMALE
   OTHER
+}
+model Review {
+  id             String        @id @default(uuid()) @db.Uuid
+  consultationId String        @unique @db.Uuid
+  consultation   Consultation  @relation("ConsultationReview", fields: [consultationId], references: [id], onDelete: Cascade)
+  patientId      String        @db.Uuid
+  patient        User          @relation("PatientReviews", fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId       String        @db.Uuid
+  doctor         DoctorProfile @relation("DoctorReviews", fields: [doctorId], references: [userId], onDelete: Cascade)
+  rating         Int
+  comment        String?
+  createdAt      DateTime      @default(now())
+
+  @@index([doctorId])
+  @@index([patientId])
+  @@map("reviews")
 }
