@@ -9,3 +9,6 @@ coverage/
 !.env.example
 *.log
 .expo/
+# one-off recovery helpers never belong in the repo
+scripts/*.ps1
+!scripts/verify.ps1
