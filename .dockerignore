@@ -7,3 +7,9 @@ coverage
 .env
 .env.*
 !.env.example
+# local upload artifacts must never be baked into the image
+.data
+**/.data
+*.log
+.vscode
+.idea
