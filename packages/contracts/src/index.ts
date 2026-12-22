@@ -522,3 +522,27 @@ export type ReviewListQuery = z.infer<typeof reviewListQuerySchema>;
 export const REVIEW_TEMPLATES = {
   REVIEW_RECEIVED_DOCTOR: 'review.received.doctor',
 } as const;
+// ---------- P8: follow-up booking + consultation reminders (FR-24/25) ----------
+// FOLLOW_UP already exists in ConsultationMode, so a follow-up is priced from its own
+// DoctorFee row by the existing reserve() path - no new pricing logic, no enum change.
+export const bookFollowUpSchema = z.object({
+  startsAt: z.string().refine((v) => !Number.isNaN(Date.parse(v)), 'startsAt must be an ISO timestamp'),
+});
+export type BookFollowUpInput = z.infer<typeof bookFollowUpSchema>;
+
+export const followUpListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type FollowUpListQuery = z.infer<typeof followUpListQuerySchema>;
+
+export const REMINDER_WINDOW_HOURS = 24;
+export const REMINDER_BATCH_MAX = 200;
+
+export const FOLLOW_UP_TEMPLATES = {
+  BOOKED_DOCTOR: 'followup.booked.doctor',
+  REMINDER_PATIENT: 'consultation.reminder.patient',
+  REMINDER_DOCTOR: 'consultation.reminder.doctor',
+  FOLLOW_UP_REMINDER_PATIENT: 'followup.reminder.patient',
+  FOLLOW_UP_REMINDER_DOCTOR: 'followup.reminder.doctor',
+} as const;
