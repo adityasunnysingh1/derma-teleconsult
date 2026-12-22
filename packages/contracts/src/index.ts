@@ -504,3 +504,21 @@ export const doctorProfileEditSchema = z
   .refine((v) => Object.keys(v).length > 0, 'at least one field is required');
 export type DoctorProfileEditInput = z.infer<typeof doctorProfileEditSchema>;
 export const DISCOVERY_LIMITS = { MAX_PAGE_SIZE: 50, DEFAULT_PAGE_SIZE: 20 } as const;
+// ---------- P7a: consultation reviews + doctor rating aggregate (FR-27/28/29) ----------
+export const REVIEW_LIMITS = { MIN_RATING: 1, MAX_RATING: 5, MAX_COMMENT: 1000 } as const;
+
+export const createReviewSchema = z.object({
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().trim().max(1000).optional(),
+});
+export type CreateReviewInput = z.infer<typeof createReviewSchema>;
+
+export const reviewListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type ReviewListQuery = z.infer<typeof reviewListQuerySchema>;
+
+export const REVIEW_TEMPLATES = {
+  REVIEW_RECEIVED_DOCTOR: 'review.received.doctor',
+} as const;
