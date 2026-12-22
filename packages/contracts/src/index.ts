@@ -546,3 +546,10 @@ export const FOLLOW_UP_TEMPLATES = {
   FOLLOW_UP_REMINDER_PATIENT: 'followup.reminder.patient',
   FOLLOW_UP_REMINDER_DOCTOR: 'followup.reminder.doctor',
 } as const;
+// ---------- P10: admin analytics (FR-36/37). Aggregates ONLY - never clinical content (BR-07). ----------
+export const analyticsQuerySchema = z.object({
+  days: z.coerce.number().int().min(1).max(366).default(30),
+});
+export type AnalyticsQuery = z.infer<typeof analyticsQuerySchema>;
+
+export const ANALYTICS_LIMITS = { DEFAULT_DAYS: 30, MAX_DAYS: 366 } as const;
