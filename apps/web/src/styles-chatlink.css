@@ -1,0 +1,13 @@
+.notif-chat-link {
+  margin-top: 8px;
+  border: none;
+  background: rgba(13, 148, 136, 0.1);
+  color: var(--teal-deep);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.12s;
+}
+.notif-chat-link:hover { background: rgba(13, 148, 136, 0.18); transform: translateY(-1px); }

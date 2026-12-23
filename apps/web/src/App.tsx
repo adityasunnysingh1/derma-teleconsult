@@ -1,0 +1,85 @@
+import { lazy, Suspense } from 'react';
+import { NavLink, Route, Routes, useNavigate } from 'react-router-dom';
+import { useAuth, ProtectedRoute } from './lib/auth';
+import { useToast } from './components/Toast';
+import { UnreadBadge } from './components/UnreadBadge';
+import { Button, EmptyState, Spinner } from './components/ui';
+
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const HealthPage = lazy(() => import('./pages/HealthPage'));
+const DiscoveryPage = lazy(() => import('./pages/DiscoveryPage'));
+const InboxPage = lazy(() => import('./pages/InboxPage'));
+const BookingPage = lazy(() => import('./pages/BookingPage'));
+const ChatPage = lazy(() => import('./pages/ChatPage'));
+const MyCarePage = lazy(() => import('./pages/MyCarePage'));
+const IntakePage = lazy(() => import('./pages/IntakePage'));
+const PrescriptionPage = lazy(() => import('./pages/PrescriptionPage'));
+const ReviewPage = lazy(() => import('./pages/ReviewPage'));
+const CasePanel = lazy(() => import('./pages/CasePanel'));
+
+function Header() {
+  const { user, logout } = useAuth();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const initial = (user?.name ?? user?.phone ?? '?').trim().charAt(0).toUpperCase();
+  const isPatient = user?.role === 'PATIENT';
+  const isDoctor = user?.role === 'DOCTOR';
+
+  return (
+    <header className="topbar">
+      <NavLink to="/" className="brand">✦ Derma</NavLink>
+      <nav>
+        <NavLink to="/" end>Doctors</NavLink>
+        {isPatient && <NavLink to="/me">My Care</NavLink>}
+        {isDoctor && <NavLink to="/inbox">Cases</NavLink>}
+        <NavLink to="/inbox">Inbox <UnreadBadge /></NavLink>
+        <NavLink to="/health">Status</NavLink>
+      </nav>
+      <div className="header-right">
+        {user ? (
+          <>
+            <span className="avatar" title={user.phone}>{initial}</span>
+            <Button
+              variant="ghost"
+              onClick={async () => {
+                await logout();
+                toast.push('info', 'Signed out.');
+                navigate('/login');
+              }}
+            >
+              Sign out
+            </Button>
+          </>
+        ) : (
+          <NavLink to="/login" className="btn btn-primary btn-link">Login</NavLink>
+        )}
+      </div>
+    </header>
+  );
+}
+
+export default function App() {
+  return (
+    <div className="app">
+      <Header />
+      <main>
+        <Suspense fallback={<div className="center"><Spinner /></div>}>
+          <Routes>
+            <Route path="/" element={<DiscoveryPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/health" element={<HealthPage />} />
+            <Route path="/inbox" element={<ProtectedRoute><InboxPage /></ProtectedRoute>} />
+            <Route path="/book" element={<ProtectedRoute><BookingPage /></ProtectedRoute>} />
+            <Route path="/chat" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
+            <Route path="/me" element={<ProtectedRoute><MyCarePage /></ProtectedRoute>} />
+            <Route path="/intake" element={<ProtectedRoute><IntakePage /></ProtectedRoute>} />
+            <Route path="/rx" element={<ProtectedRoute><PrescriptionPage /></ProtectedRoute>} />
+            <Route path="/rate" element={<ProtectedRoute><ReviewPage /></ProtectedRoute>} />
+            <Route path="/case" element={<ProtectedRoute><CasePanel /></ProtectedRoute>} />
+            <Route path="*" element={<section className="card"><EmptyState emoji="🧭" title="Page not found" note="Use the navigation above." /></section>} />
+          </Routes>
+        </Suspense>
+      </main>
+    </div>
+  );
+}
