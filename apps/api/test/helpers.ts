@@ -20,7 +20,7 @@ export function doctorPayload(overrides: Record<string, unknown> = {}) {
     specialization: 'Acne and Pigmentation',
     experienceYears: 8,
     languages: ['en', 'hi'],
-    registrationNumber: `MH-${randomInt(100000, 999999)}`,
+    registrationNumber: `MH-${randomInt(100000, 999999)}${randomInt(100000, 999999)}`,
     registrationCouncil: 'Maharashtra Medical Council',
     documents: [
       { kind: 'REGISTRATION_CERTIFICATE', fileName: 'reg-cert.pdf', mimeType: 'application/pdf', sizeBytes: 120_000 },

@@ -553,3 +553,10 @@ export const analyticsQuerySchema = z.object({
 export type AnalyticsQuery = z.infer<typeof analyticsQuerySchema>;
 
 export const ANALYTICS_LIMITS = { DEFAULT_DAYS: 30, MAX_DAYS: 366 } as const;
+// ---------- P12: in-app notification inbox (FR-30/31). Reads the persisted Notification rows. ----------
+export const notificationListQuerySchema = z.object({
+  unreadOnly: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type NotificationListQuery = z.infer<typeof notificationListQuerySchema>;
