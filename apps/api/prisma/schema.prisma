@@ -446,6 +446,8 @@ model Notification {
 
   @@index([userId, createdAt])
   @@map("notifications")
+  readAt            DateTime?
+  @@index([userId, readAt])
 }
 model Consultation {
   id                      String          @id @default(uuid()) @db.Uuid
