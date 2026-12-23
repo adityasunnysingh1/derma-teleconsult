@@ -12,3 +12,17 @@ updates:
       minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+  # GitHub Actions pins are a SEPARATE ecosystem from npm. Without this, the
+  # Node.js 20 deprecation (actions/checkout@v4, setup-node@v4, pnpm/action-setup@v4,
+  # gitleaks-action@v2) is permanent debt - the npm entry above cannot see them.
+  # Deliberately NO semver-major ignore here: for actions, majors ARE the fix
+  # (v4 -> v5/v6 is the node20 -> node24 transition). The npm entry keeps its
+  # major-ignore on purpose - that is why Prisma stayed on 6.19.3 classic client.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      all-actions:
+        patterns: ["*"]
