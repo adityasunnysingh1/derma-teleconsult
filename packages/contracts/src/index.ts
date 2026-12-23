@@ -560,3 +560,16 @@ export const notificationListQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 });
 export type NotificationListQuery = z.infer<typeof notificationListQuerySchema>;
+// ---------- P13: admin analytics depth (FR-36/37 deferred slice). Aggregates ONLY - never clinical content (BR-07). ----------
+export const analyticsTrendQuerySchema = z.object({
+  days: z.coerce.number().int().min(1).max(366).default(30),
+  bucket: z.enum(['day', 'week']).default('day'),
+});
+export type AnalyticsTrendQuery = z.infer<typeof analyticsTrendQuerySchema>;
+
+export const topDoctorsQuerySchema = z.object({
+  days: z.coerce.number().int().min(1).max(366).default(30),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+  sortBy: z.enum(['consultations', 'rating', 'revenue']).default('consultations'),
+});
+export type TopDoctorsQuery = z.infer<typeof topDoctorsQuerySchema>;

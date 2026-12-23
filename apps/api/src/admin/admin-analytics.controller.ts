@@ -1,6 +1,6 @@
 import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
-import { analyticsQuerySchema } from '@derma/contracts';
-import type { AnalyticsQuery } from '@derma/contracts';
+import { analyticsQuerySchema, analyticsTrendQuerySchema, topDoctorsQuerySchema } from '@derma/contracts';
+import type { AnalyticsQuery, AnalyticsTrendQuery, TopDoctorsQuery } from '@derma/contracts';
 import type { AuthedRequest, AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators';
 import { Roles } from '../auth/roles.decorator';
@@ -17,5 +17,15 @@ export class AdminAnalyticsController {
   @Get('overview')
   overview(@CurrentUser() u: AuthUser, @Query(new ZodValidationPipe(analyticsQuerySchema)) q: AnalyticsQuery, @Req() r: AuthedRequest) {
     return this.svc.overview(u, q, r.ip);
+  }
+
+  @Get('trend')
+  trend(@CurrentUser() u: AuthUser, @Query(new ZodValidationPipe(analyticsTrendQuerySchema)) q: AnalyticsTrendQuery, @Req() r: AuthedRequest) {
+    return this.svc.trend(u, q, r.ip);
+  }
+
+  @Get('top-doctors')
+  topDoctors(@CurrentUser() u: AuthUser, @Query(new ZodValidationPipe(topDoctorsQuerySchema)) q: TopDoctorsQuery, @Req() r: AuthedRequest) {
+    return this.svc.topDoctors(u, q, r.ip);
   }
 }
