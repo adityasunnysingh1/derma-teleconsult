@@ -16,6 +16,7 @@ const IntakePage = lazy(() => import('./pages/IntakePage'));
 const PrescriptionPage = lazy(() => import('./pages/PrescriptionPage'));
 const ReviewPage = lazy(() => import('./pages/ReviewPage'));
 const CasePanel = lazy(() => import('./pages/CasePanel'));
+const DoctorQueuePage = lazy(() => import('./pages/DoctorQueuePage'));
 
 function Header() {
   const { user, logout } = useAuth();
@@ -32,6 +33,7 @@ function Header() {
         <NavLink to="/" end>Doctors</NavLink>
         {isPatient && <NavLink to="/me">My Care</NavLink>}
         {isDoctor && <NavLink to="/inbox">Cases</NavLink>}
+        {isDoctor && <NavLink to="/doctor/queue">Queue</NavLink>}
         <NavLink to="/inbox">Inbox <UnreadBadge /></NavLink>
         <NavLink to="/health">Status</NavLink>
       </nav>
@@ -77,6 +79,7 @@ export default function App() {
             <Route path="/rx" element={<ProtectedRoute><PrescriptionPage /></ProtectedRoute>} />
             <Route path="/rate" element={<ProtectedRoute><ReviewPage /></ProtectedRoute>} />
             <Route path="/case" element={<ProtectedRoute><CasePanel /></ProtectedRoute>} />
+            <Route path="/doctor/queue" element={<ProtectedRoute><DoctorQueuePage /></ProtectedRoute>} />
             <Route path="*" element={<section className="card"><EmptyState emoji="🧭" title="Page not found" note="Use the navigation above." /></section>} />
           </Routes>
         </Suspense>
