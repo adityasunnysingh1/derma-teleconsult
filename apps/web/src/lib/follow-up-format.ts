@@ -105,3 +105,15 @@ export function followUpPageInfo(total: number, page: number, pageSize: number):
     end,
   };
 }
+export type FollowUpViewerRole = 'PATIENT' | 'DOCTOR';
+
+export function followUpCounterpartName(item: FollowUpItem, viewerRole: FollowUpViewerRole): string {
+  if (viewerRole === 'DOCTOR') {
+    return item.patientName || 'Patient';
+  }
+  return item.doctorName || 'Doctor';
+}
+
+export function followUpCounterpartLabel(viewerRole: FollowUpViewerRole): string {
+  return viewerRole === 'DOCTOR' ? 'Patient' : 'Doctor';
+}
