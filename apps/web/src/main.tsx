@@ -6,6 +6,7 @@ import { queryClient } from './lib/query';
 import { loadStoredRefreshToken } from './lib/api';
 import { AuthProvider } from './lib/auth';
 import { ToastProvider } from './components/Toast';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import App from './App';
 import './styles.css';
 import './styles-inbox.css';
@@ -14,6 +15,7 @@ import './styles-chat.css';
 import './styles-chatlink.css';
 import './styles-care.css';
 import './styles-doctor.css';
+import './styles-polish.css';
 
 loadStoredRefreshToken();
 
@@ -22,14 +24,16 @@ if (!rootEl) throw new Error('Root element missing');
 
 createRoot(rootEl).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <ToastProvider>
-        <AuthProvider>
-          <BrowserRouter>
-            <App />
-          </BrowserRouter>
-        </AuthProvider>
-      </ToastProvider>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <AuthProvider>
+            <BrowserRouter>
+              <App />
+            </BrowserRouter>
+          </AuthProvider>
+        </ToastProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   </StrictMode>,
 );
