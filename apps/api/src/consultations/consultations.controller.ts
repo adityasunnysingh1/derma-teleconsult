@@ -1,6 +1,26 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req, UseGuards } from '@nestjs/common';
-import { cancelSchema, recordAssessmentSchema } from '@derma/contracts';
-import type { CancelInput, RecordAssessmentInput } from '@derma/contracts';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+  Query
+} from '@nestjs/common';
+import {
+  cancelSchema,
+  recordAssessmentSchema,
+  doctorQueueQuerySchema
+} from '@derma/contracts';
+import type {
+  CancelInput,
+  RecordAssessmentInput,
+  DoctorQueueQuery
+} from '@derma/contracts';
 import type { AuthedRequest, AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators';
 import { Roles } from '../auth/roles.decorator';
@@ -39,4 +59,13 @@ export class ConsultationsController {
 
   @Roles('PATIENT') @Post('appointments/:id/cancel') @HttpCode(200)
   cancelByPatient(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(cancelSchema)) b: CancelInput, @Req() r: AuthedRequest) { return this.svc.cancelByPatient(u, id, b, r.ip); }
+
+  @Roles('DOCTOR')
+  @Get('doctors/me/queue')
+  queue(
+    @CurrentUser() user: AuthUser,
+    @Query(new ZodValidationPipe(doctorQueueQuerySchema)) query: DoctorQueueQuery,
+  ) {
+    return this.svc.doctorQueue(user, query);
+  }
 }
