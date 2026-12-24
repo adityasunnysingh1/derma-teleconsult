@@ -2,7 +2,9 @@ import { lazy, Suspense } from 'react';
 import { NavLink, Route, Routes, useNavigate } from 'react-router-dom';
 import { useAuth, ProtectedRoute } from './lib/auth';
 import { useToast } from './components/Toast';
+import { hasAdminSession } from './lib/admin-api';
 import { UnreadBadge } from './components/UnreadBadge';
+import { AdminRoute } from './components/AdminRoute';
 import { Button, EmptyState, Spinner } from './components/ui';
 
 const LoginPage = lazy(() => import('./pages/LoginPage'));
@@ -20,6 +22,8 @@ const DoctorQueuePage = lazy(() => import('./pages/DoctorQueuePage'));
 const FollowUpsPage = lazy(() => import('./pages/FollowUpsPage'));
 const DoctorFollowUpsPage = lazy(() => import('./pages/DoctorFollowUpsPage'));
 const PracticeSettingsPage = lazy(() => import('./pages/PracticeSettingsPage'));
+const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage'));
+const AdminDoctorsPage = lazy(() => import('./pages/AdminDoctorsPage'));
 
 function Header() {
   const { user, logout } = useAuth();
@@ -42,6 +46,7 @@ function Header() {
         {isDoctor && <NavLink to="/doctor/settings">Settings</NavLink>}
         <NavLink to="/inbox">Inbox <UnreadBadge /></NavLink>
         <NavLink to="/health">Status</NavLink>
+        {hasAdminSession() && <NavLink to="/admin/doctors">Admin</NavLink>}
       </nav>
       <div className="header-right">
         {user ? (
@@ -89,6 +94,8 @@ export default function App() {
             <Route path="/case" element={<ProtectedRoute><CasePanel /></ProtectedRoute>} />
             <Route path="/doctor/queue" element={<ProtectedRoute><DoctorQueuePage /></ProtectedRoute>} />
             <Route path="/doctor/settings" element={<ProtectedRoute><PracticeSettingsPage /></ProtectedRoute>} />
+            <Route path="/admin/login" element={<AdminLoginPage />} />
+            <Route path="/admin/doctors" element={<AdminRoute><AdminDoctorsPage /></AdminRoute>} />
             <Route path="*" element={<section className="card"><EmptyState emoji="🧭" title="Page not found" note="Use the navigation above." /></section>} />
           </Routes>
         </Suspense>
