@@ -61,8 +61,9 @@ function Header() {
 export default function App() {
   return (
     <div className="app">
+      <a className="skip-link" href="#main-content">Skip to content</a>
       <Header />
-      <main>
+      <main id="main-content">
         <Suspense fallback={<div className="center"><Spinner /></div>}>
           <Routes>
             <Route path="/" element={<DiscoveryPage />} />
