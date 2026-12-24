@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
+import type { Metadata as SharpType_Metadata } from 'sharp';
 import { IMAGE_LIMITS } from '@derma/contracts';
 
 export interface ProcessedImage {
@@ -53,7 +54,7 @@ export class ImageProcessingService {
     }
 
     const decodeOpts = { failOn: 'error' as const, limitInputPixels: IMAGE_LIMITS.MAX_INPUT_PIXELS };
-    let meta: sharp.Metadata;
+    let meta: SharpType_Metadata;
     try {
       meta = await sharp(input, decodeOpts).metadata();
     } catch {
