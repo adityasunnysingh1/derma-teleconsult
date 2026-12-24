@@ -15,7 +15,14 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: false,
-    commonjsOptions: {
+    rollupOptions: {
+      output: {
+        manualChunks: (id) => {
+          if (id.includes('node_modules') && !id.includes('@derma')) return 'vendor';
+          return undefined;
+        },
+      },
+    },    commonjsOptions: {
       include: [/node_modules/, /packages\/contracts/],
       transformMixedEsModules: true,
     },
