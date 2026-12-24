@@ -139,7 +139,11 @@ describe('Admin analytics depth FR-36/37 (e2e)', () => {
   });
 
   it('leaderboard sortBy=rating: reads denormalized ratingAvg, excludes unrated, orders desc', async () => {
-        const ratingBase = 1_000_000_000_000 + Date.now();
+        // BR-07 safety: keep the seed above any realistic rating (<= 5) for deterministic
+        // ordering, but use a decimal so no 10+ consecutive-digit run can ever appear in the
+        // payload and trip the BR-07 phone-number heuristic (/\+?\d{10,}/). A 13-digit integer
+        // seed (1e12 + Date.now()) previously did exactly that and flaked this spec.
+        const ratingBase = 1_000_000.9;
     const x = await pendingDoctor(); await approve(x.id); await prisma.doctorProfile.update({ where: { userId: x.id }, data: { ratingAvg: ratingBase, ratingCount: 300 } });
     const y = await pendingDoctor(); await approve(y.id); await prisma.doctorProfile.update({ where: { userId: y.id }, data: { ratingAvg: ratingBase + 1, ratingCount: 1 } });
     const z = await pendingDoctor(); await approve(z.id);
