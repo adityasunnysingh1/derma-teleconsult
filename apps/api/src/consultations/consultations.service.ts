@@ -1,7 +1,12 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, AppointmentStatus } from '@prisma/client';
 import { CONSULTATION_TEMPLATES } from '@derma/contracts';
-import type { CancelInput, RecordAssessmentInput } from '@derma/contracts';
+import type {
+  CancelInput,
+  RecordAssessmentInput,
+  DoctorQueueQuery,
+  DoctorQueueActionValue
+} from '@derma/contracts';
 import { MedicalAccessService } from '../access/medical-access.service';
 import { AuditService } from '../audit/audit.service';
 import type { AuthUser } from '../auth/auth.types';
@@ -199,6 +204,156 @@ export class ConsultationsService {
       } : null,
       images: images.map((im) => ({ id: im.id, kind: im.kind, width: im.width, height: im.height, contentUrl: '/api/v1/images/' + im.id + '/content', thumbnailUrl: '/api/v1/images/' + im.id + '/content?variant=thumbnail' })),
       priorConsultations: prior.map((p) => ({ id: p.id, doctorName: p.doctor.name, specialization: p.doctor.specialization, startsAt: p.startsAt.toISOString(), type: p.consultationType, paymentStatus: p.payments[0]?.status ?? null })),
+    };
+  }
+
+  async doctorQueue(actor: AuthUser, query: DoctorQueueQuery) {
+    const now = new Date();
+    const OPEN_STATUSES: AppointmentStatus[] = ['BOOKED', 'ACCEPTED', 'SCHEDULED', 'IN_PROGRESS'];
+
+    const where: Prisma.AppointmentWhereInput = {
+      doctorId: actor.id,
+      status: { in: OPEN_STATUSES },
+    };
+
+    if (query.scope === 'active') {
+      where.status = 'IN_PROGRESS';
+    }
+    else if (query.scope === 'upcoming') {
+      where.startsAt = { gt: now };
+    }
+    else if (query.scope === 'today') {
+      const range = this.doctorQueueIstDayRangeUtc(now);
+      where.startsAt = { gte: range.startUtc, lt: range.endUtc };
+    }
+
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.appointment.findMany({
+        where,
+        orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+        take: query.limit,
+        include: {
+          patient: {
+            select: {
+              id: true,
+              phone: true,
+              patientProfile: { select: { name: true } },
+            },
+          },
+          assessment: { select: { id: true, status: true } },
+          consultation: { select: { id: true, startedAt: true, completedAt: true } },
+        },
+      }),
+      this.prisma.appointment.count({ where }),
+    ]);
+
+    const assessmentIds = rows
+      .map((r) => r.assessmentId)
+      .filter((id): id is string => Boolean(id));
+
+    const imageCounts = assessmentIds.length
+      ? await this.prisma.skinImage.groupBy({
+          by: ['assessmentId'],
+          where: { assessmentId: { in: assessmentIds }, status: 'READY' },
+          _count: { _all: true },
+        })
+      : [];
+
+    const imageCountByAssessment: Record<string, number> = {};
+
+    for (const row of imageCounts) {
+      imageCountByAssessment[row.assessmentId] = row._count._all;
+    }
+
+    const consultationIds = rows
+      .map((r) => r.consultation?.id)
+      .filter((id): id is string => Boolean(id));
+
+    const messageAgg = consultationIds.length
+      ? await this.prisma.chatMessage.groupBy({
+          by: ['consultationId'],
+          where: { consultationId: { in: consultationIds } },
+          _count: { _all: true },
+          _max: { createdAt: true },
+        })
+      : [];
+
+    const messageStatsByConsultation: Record<string, { count: number; lastAt: Date | null }> = {};
+
+    for (const row of messageAgg) {
+      messageStatsByConsultation[row.consultationId] = {
+        count: row._count._all,
+        lastAt: row._max.createdAt ?? null,
+      };
+    }
+
+    const today = this.doctorQueueIstDateStr(now);
+
+    const items = rows.map((r) => {
+      const consultationId = r.consultation?.id ?? null;
+      const isActive =
+        r.status === 'IN_PROGRESS' ||
+        (Boolean(r.consultation?.startedAt) && !r.consultation?.completedAt);
+
+      let action: DoctorQueueActionValue;
+
+      if (isActive && consultationId) {
+        action = 'OPEN_CASE';
+      }
+      else if (!consultationId && r.status === 'BOOKED') {
+        action = 'ACCEPT_CASE';
+      }
+      else if (consultationId && r.status === 'ACCEPTED') {
+        action = 'SCHEDULE_CASE';
+      }
+      else if (consultationId && r.status === 'SCHEDULED') {
+        action = 'START_CONSULTATION';
+      }
+      else {
+        action = 'VIEW_SCHEDULE';
+      }
+
+      return {
+        appointmentId: r.id,
+        consultationId,
+        patientId: r.patientId,
+        patientName: r.patient?.patientProfile?.name ?? null,
+        patientPhone: r.patient?.phone ?? '',
+        consultationType: r.consultationType,
+        status: r.status,
+        startsAt: r.startsAt.toISOString(),
+        endsAt: r.endsAt.toISOString(),
+        holdExpiresAt: r.holdExpiresAt?.toISOString() ?? null,
+        appointmentCode: r.appointmentCode ?? null,
+        assessmentId: r.assessmentId ?? null,
+        intakeSubmitted: r.assessment?.status === 'SUBMITTED',
+        imageCount: r.assessmentId ? (imageCountByAssessment[r.assessmentId] ?? 0) : 0,
+        messageCount: consultationId ? (messageStatsByConsultation[consultationId]?.count ?? 0) : 0,
+        lastMessageAt: consultationId ? (messageStatsByConsultation[consultationId]?.lastAt?.toISOString() ?? null) : null,
+        isToday: this.doctorQueueIstDateStr(r.startsAt) === today,
+        isActive,
+        action,
+      };
+    });
+
+    return { items, total, scope: query.scope, now: now.toISOString() };
+  }
+
+  private doctorQueueIstDateStr(value: Date): string {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(value);
+  }
+
+  private doctorQueueIstDayRangeUtc(value: Date): { startUtc: Date; endUtc: Date } {
+    const date = this.doctorQueueIstDateStr(value);
+
+    return {
+      startUtc: new Date(`${date}T00:00:00+05:30`),
+      endUtc: new Date(`${date}T23:59:59.999+05:30`),
     };
   }
 }

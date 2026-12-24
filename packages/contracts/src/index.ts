@@ -573,3 +573,62 @@ export const topDoctorsQuerySchema = z.object({
   sortBy: z.enum(['consultations', 'rating', 'revenue']).default('consultations'),
 });
 export type TopDoctorsQuery = z.infer<typeof topDoctorsQuerySchema>;
+// ---------- P13: doctor case queue ----------
+export const doctorQueueScopeSchema = z.enum(['all', 'today', 'upcoming', 'active']);
+export type DoctorQueueScopeValue = z.infer<typeof doctorQueueScopeSchema>;
+
+export const doctorQueueQuerySchema = z.object({
+  scope: doctorQueueScopeSchema.default('all'),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export type DoctorQueueQuery = z.infer<typeof doctorQueueQuerySchema>;
+
+export const doctorQueueActionSchema = z.enum([
+  'OPEN_CASE',
+  'ACCEPT_CASE',
+  'SCHEDULE_CASE',
+  'START_CONSULTATION',
+  'VIEW_SCHEDULE',
+]);
+export type DoctorQueueActionValue = z.infer<typeof doctorQueueActionSchema>;
+
+export const doctorQueueItemSchema = z.object({
+  appointmentId: z.string().uuid(),
+  consultationId: z.string().uuid().nullable(),
+  patientId: z.string().uuid(),
+  patientName: z.string().nullable(),
+  patientPhone: z.string(),
+  consultationType: consultationModeSchema,
+  status: z.enum([
+    'HELD',
+    'BOOKED',
+    'ACCEPTED',
+    'SCHEDULED',
+    'IN_PROGRESS',
+    'COMPLETED',
+    'CANCELLED',
+    'NO_SHOW',
+    'EXPIRED',
+  ]),
+  startsAt: z.string(),
+  endsAt: z.string(),
+  holdExpiresAt: z.string().nullable(),
+  appointmentCode: z.string().nullable(),
+  assessmentId: z.string().uuid().nullable(),
+  intakeSubmitted: z.boolean(),
+  imageCount: z.number().int().min(0),
+  messageCount: z.number().int().min(0),
+  lastMessageAt: z.string().nullable(),
+  isToday: z.boolean(),
+  isActive: z.boolean(),
+  action: doctorQueueActionSchema,
+});
+export type DoctorQueueItem = z.infer<typeof doctorQueueItemSchema>;
+
+export const doctorQueueResponseSchema = z.object({
+  items: z.array(doctorQueueItemSchema),
+  total: z.number().int().min(0),
+  scope: doctorQueueScopeSchema,
+  now: z.string(),
+});
+export type DoctorQueueResponse = z.infer<typeof doctorQueueResponseSchema>;
