@@ -585,3 +585,35 @@ model Review {
   @@index([patientId])
   @@map("reviews")
 }
+
+enum ReportKind {
+  ADMIN_ANALYTICS
+}
+
+enum ReportStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model Report {
+  id            String       @id @default(uuid()) @db.Uuid
+  kind          ReportKind
+  status        ReportStatus @default(PENDING)
+  requestedById String?      @db.Uuid
+  fromDate      DateTime
+  toDate        DateTime
+  params        Json         @default("{}")
+  rowCount      Int?
+  fileKey       String?
+  error         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  completedAt   DateTime?
+
+  @@index([requestedById, createdAt])
+  @@index([status, createdAt])
+  @@index([kind, status])
+  @@map("reports")
+}
