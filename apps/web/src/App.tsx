@@ -18,6 +18,7 @@ const ReviewPage = lazy(() => import('./pages/ReviewPage'));
 const CasePanel = lazy(() => import('./pages/CasePanel'));
 const DoctorQueuePage = lazy(() => import('./pages/DoctorQueuePage'));
 const FollowUpsPage = lazy(() => import('./pages/FollowUpsPage'));
+const DoctorFollowUpsPage = lazy(() => import('./pages/DoctorFollowUpsPage'));
 
 function Header() {
   const { user, logout } = useAuth();
@@ -35,6 +36,7 @@ function Header() {
         {isPatient && <NavLink to="/me">My Care</NavLink>}
         {isPatient && <NavLink to="/follow-ups">Follow-ups</NavLink>}
         {isDoctor && <NavLink to="/inbox">Cases</NavLink>}
+        {isDoctor && <NavLink to="/doctor/follow-ups">Follow-ups</NavLink>}
         {isDoctor && <NavLink to="/doctor/queue">Queue</NavLink>}
         <NavLink to="/inbox">Inbox <UnreadBadge /></NavLink>
         <NavLink to="/health">Status</NavLink>
@@ -78,6 +80,7 @@ export default function App() {
             <Route path="/chat" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
             <Route path="/me" element={<ProtectedRoute><MyCarePage /></ProtectedRoute>} />
             <Route path="/follow-ups" element={<ProtectedRoute><FollowUpsPage /></ProtectedRoute>} />
+            <Route path="/doctor/follow-ups" element={<ProtectedRoute><DoctorFollowUpsPage /></ProtectedRoute>} />
             <Route path="/intake" element={<ProtectedRoute><IntakePage /></ProtectedRoute>} />
             <Route path="/rx" element={<ProtectedRoute><PrescriptionPage /></ProtectedRoute>} />
             <Route path="/rate" element={<ProtectedRoute><ReviewPage /></ProtectedRoute>} />

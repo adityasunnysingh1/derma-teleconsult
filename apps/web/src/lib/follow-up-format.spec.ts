@@ -5,6 +5,8 @@ import {
   followUpStatusLabel,
   groupFollowUps,
   isTerminalFollowUpStatus,
+  followUpCounterpartLabel,
+  followUpCounterpartName,
 } from './follow-up-format';
 
 function item(overrides: Partial<FollowUpItem> = {}): FollowUpItem {
@@ -103,5 +105,29 @@ describe('followUpPageInfo', () => {
     expect(info.canNext).toBe(false);
     expect(info.start).toBe(21);
     expect(info.end).toBe(25);
+  });
+});
+describe('followUpCounterpartName', () => {
+  it('shows the patient name to doctors', () => {
+    expect(followUpCounterpartName(item({ patientName: 'Jane Doe' }), 'DOCTOR')).toBe('Jane Doe');
+  });
+
+  it('falls back when patient name is missing', () => {
+    expect(followUpCounterpartName(item({ patientName: null }), 'DOCTOR')).toBe('Patient');
+  });
+
+  it('shows the doctor name to patients', () => {
+    expect(followUpCounterpartName(item({ doctorName: 'Dr Rao' }), 'PATIENT')).toBe('Dr Rao');
+  });
+
+  it('falls back when doctor name is missing', () => {
+    expect(followUpCounterpartName(item({ doctorName: '' }), 'PATIENT')).toBe('Doctor');
+  });
+});
+
+describe('followUpCounterpartLabel', () => {
+  it('labels the counterpart for each viewer role', () => {
+    expect(followUpCounterpartLabel('DOCTOR')).toBe('Patient');
+    expect(followUpCounterpartLabel('PATIENT')).toBe('Doctor');
   });
 });
