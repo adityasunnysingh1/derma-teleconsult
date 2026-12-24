@@ -5,6 +5,7 @@ import {
   doctorQueueCaseHref,
   filterDoctorQueueByScope,
   groupDoctorQueue,
+  summarizeDoctorQueue,
 } from './doctor-queue-format';
 
 function item(overrides: Partial<DoctorQueueItem> = {}): DoctorQueueItem {
@@ -76,5 +77,44 @@ describe('filterDoctorQueueByScope', () => {
     expect(filterDoctorQueueByScope(items, 'active').map((i) => i.appointmentId)).toEqual(['active']);
     expect(filterDoctorQueueByScope(items, 'today').map((i) => i.appointmentId)).toEqual(['today']);
     expect(filterDoctorQueueByScope(items, 'all')).toHaveLength(3);
+  });
+});
+
+describe('summarizeDoctorQueue', () => {
+  it('bucket counts agree with groupDoctorQueue lengths', () => {
+    const now = '2026-12-24T09:00:00.000Z';
+    const items = [
+      item({ appointmentId: 'act', status: 'IN_PROGRESS', isActive: true, startsAt: '2026-12-24T08:00:00.000Z' }),
+      item({ appointmentId: 'tod', isToday: true, startsAt: '2026-12-24T11:00:00.000Z' }),
+      item({ appointmentId: 'up1', startsAt: '2026-12-25T09:00:00.000Z' }),
+      item({ appointmentId: 'up2', startsAt: '2026-12-25T10:00:00.000Z' }),
+    ];
+    const g = groupDoctorQueue(items, now);
+    const s = summarizeDoctorQueue(items, now);
+    expect(s.active).toBe(g.active.length);
+    expect(s.today).toBe(g.today.length);
+    expect(s.upcoming).toBe(g.upcoming.length);
+    expect(s.openTotal).toBe(items.length);
+  });
+
+  it('counts actionable states independently of bucketing', () => {
+    const items = [
+      item({ appointmentId: 'a', action: 'ACCEPT_CASE' }),
+      item({ appointmentId: 'b', action: 'SCHEDULE_CASE' }),
+      item({ appointmentId: 'c', action: 'START_CONSULTATION' }),
+      item({ appointmentId: 'd', action: 'OPEN_CASE', isActive: true, status: 'IN_PROGRESS' }),
+      item({ appointmentId: 'e', action: 'VIEW_SCHEDULE' }),
+    ];
+    const s = summarizeDoctorQueue(items, '2026-12-24T09:00:00.000Z');
+    expect(s.needsAcceptance).toBe(1);
+    expect(s.needsScheduling).toBe(1);
+    expect(s.readyToStart).toBe(1);
+    expect(s.active).toBe(1);
+    expect(s.openTotal).toBe(5);
+  });
+
+  it('returns zeros for an empty queue', () => {
+    const s = summarizeDoctorQueue([], '2026-12-24T09:00:00.000Z');
+    expect(s).toEqual({ active: 0, needsAcceptance: 0, needsScheduling: 0, readyToStart: 0, today: 0, upcoming: 0, openTotal: 0 });
   });
 });
