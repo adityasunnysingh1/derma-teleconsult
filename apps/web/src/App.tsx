@@ -24,6 +24,7 @@ const DoctorFollowUpsPage = lazy(() => import('./pages/DoctorFollowUpsPage'));
 const PracticeSettingsPage = lazy(() => import('./pages/PracticeSettingsPage'));
 const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage'));
 const AdminDoctorsPage = lazy(() => import('./pages/AdminDoctorsPage'));
+const AdminAnalyticsPage = lazy(() => import('./pages/AdminAnalyticsPage'));
 
 function Header() {
   const { user, logout } = useAuth();
@@ -47,6 +48,7 @@ function Header() {
         <NavLink to="/inbox">Inbox <UnreadBadge /></NavLink>
         <NavLink to="/health">Status</NavLink>
         {hasAdminSession() && <NavLink to="/admin/doctors">Admin</NavLink>}
+        {hasAdminSession() && <NavLink to="/admin/analytics">Analytics</NavLink>}
       </nav>
       <div className="header-right">
         {user ? (
@@ -96,6 +98,7 @@ export default function App() {
             <Route path="/doctor/settings" element={<ProtectedRoute><PracticeSettingsPage /></ProtectedRoute>} />
             <Route path="/admin/login" element={<AdminLoginPage />} />
             <Route path="/admin/doctors" element={<AdminRoute><AdminDoctorsPage /></AdminRoute>} />
+            <Route path="/admin/analytics" element={<AdminRoute><AdminAnalyticsPage /></AdminRoute>} />
             <Route path="*" element={<section className="card"><EmptyState emoji="🧭" title="Page not found" note="Use the navigation above." /></section>} />
           </Routes>
         </Suspense>
