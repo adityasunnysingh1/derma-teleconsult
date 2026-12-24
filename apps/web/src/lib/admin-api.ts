@@ -117,3 +117,75 @@ export function suspendDoctor(id: string): Promise<unknown> {
 export function reactivateDoctor(id: string): Promise<unknown> {
   return adminFetch<unknown>(`/admin/doctors/${encodeURIComponent(id)}/reactivate`, { method: 'POST' });
 }
+export interface AdminOverviewResult {
+  generatedAt: string;
+  totals: {
+    users: { byRole: Record<string, number>; total: number };
+    doctors: { byVerificationStatus: Record<string, number>; approvedAndAccepting: number };
+    appointments: { byStatus: Record<string, number>; total: number };
+    consultations: { completed: number };
+    reviews: { count: number; ratingAvg: number | null };
+    payments: { requiresRefund: number };
+  };
+  window: {
+    days: number;
+    from: string;
+    to: string;
+    appointmentsCreated: number;
+    consultationsCompleted: number;
+    paymentsByStatus: Record<string, number>;
+    revenue: { capturedPayments: number; grossPaise: number; refundedPaise: number; netPaise: number; currency: string };
+  };
+}
+
+export interface AdminTrendPoint {
+  bucket: string;
+  appointmentsCreated: number;
+  consultationsCompleted: number;
+  revenueNetPaise: number;
+}
+
+export interface AdminTrendResult {
+  window: { days: number; bucket: 'day' | 'week'; from: string; to: string; currency: string };
+  points: AdminTrendPoint[];
+}
+
+export type TopDoctorsSort = 'consultations' | 'rating' | 'revenue';
+
+export interface AdminTopDoctorItem {
+  doctorId: string;
+  name: string;
+  specialization: string;
+  value: number;
+  consultationsCompleted: number;
+  ratingAvg: number | null;
+  ratingCount: number;
+  revenueNetPaise: number;
+}
+
+export interface AdminTopDoctorsResult {
+  window: { days: number; from: string; to: string; sortBy: TopDoctorsSort; limit: number; currency: string };
+  items: AdminTopDoctorItem[];
+}
+
+export function fetchAdminOverview(days: number, signal?: AbortSignal): Promise<AdminOverviewResult> {
+  return adminFetch<AdminOverviewResult>(`/admin/analytics/overview?days=${days}`, { signal });
+}
+
+export function fetchAdminTrend(q: { days: number; bucket: 'day' | 'week' }, signal?: AbortSignal): Promise<AdminTrendResult> {
+  const p = new URLSearchParams();
+  p.set('days', String(q.days));
+  p.set('bucket', q.bucket);
+  return adminFetch<AdminTrendResult>(`/admin/analytics/trend?${p.toString()}`, { signal });
+}
+
+export function fetchAdminTopDoctors(
+  q: { days: number; limit: number; sortBy: TopDoctorsSort },
+  signal?: AbortSignal,
+): Promise<AdminTopDoctorsResult> {
+  const p = new URLSearchParams();
+  p.set('days', String(q.days));
+  p.set('limit', String(q.limit));
+  p.set('sortBy', q.sortBy);
+  return adminFetch<AdminTopDoctorsResult>(`/admin/analytics/top-doctors?${p.toString()}`, { signal });
+}
