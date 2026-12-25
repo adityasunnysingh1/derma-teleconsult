@@ -102,11 +102,11 @@ model User {
   doctorProfile   DoctorProfile?
   adminCredential AdminCredential?
   appointments    Appointment[]
+  consultations   Consultation[]   @relation("ConsultationPatient")
+  prescriptions   Prescription[]   @relation("PrescriptionPatient")
+  reviews         Review[]         @relation("PatientReviews")
 
   @@map("users")
-  consultations    Consultation[] @relation("ConsultationPatient")
-  prescriptions    Prescription[] @relation("PrescriptionPatient")
-  reviews          Review[]         @relation("PatientReviews")
 }
 
 model PatientProfile {
@@ -142,14 +142,14 @@ model SkinAssessment {
   redFlags             String[]         @default([])
   submittedAt          DateTime?
   consultationId       String?          @db.Uuid
-  appointments      Appointment[]   @relation("AppointmentAssessment")
+  appointments         Appointment[]    @relation("AppointmentAssessment")
   images               SkinImage[]
   createdAt            DateTime         @default(now())
   updatedAt            DateTime         @updatedAt
+  consultations        Consultation[]   @relation("ConsultationAssessment")
 
   @@index([patientId, status])
   @@map("skin_assessments")
-  consultations    Consultation[] @relation("ConsultationAssessment")
 }
 
 model DoctorProfile {
@@ -160,7 +160,7 @@ model DoctorProfile {
   specialization         String
   experienceYears        Int
   languages              String[]
-  gender                   DoctorGender?
+  gender                 DoctorGender?
   registrationNumber     String                  @unique
   registrationCouncil    String
   bio                    String?
@@ -179,6 +179,9 @@ model DoctorProfile {
   appointments           Appointment[]
   createdAt              DateTime                @default(now())
   updatedAt              DateTime                @updatedAt
+  consultations          Consultation[]          @relation("ConsultationDoctor")
+  prescriptions          Prescription[]          @relation("PrescriptionDoctor")
+  reviews                Review[]                @relation("DoctorReviews")
 
   @@index([verificationStatus])
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
@@ -186,9 +189,6 @@ model DoctorProfile {
   @@index([qualifications(ops: raw("gin_trgm_ops"))], type: Gin)
   @@index([ratingAvg(sort: Desc), ratingCount(sort: Desc), name])
   @@map("doctor_profiles")
-  consultations    Consultation[] @relation("ConsultationDoctor")
-  prescriptions    Prescription[] @relation("PrescriptionDoctor")
-  reviews          Review[]         @relation("DoctorReviews")
 }
 
 model DoctorDocument {
@@ -272,22 +272,22 @@ model Appointment {
   endsAt           DateTime          @db.Timestamptz(3)
   status           AppointmentStatus @default(HELD)
   holdExpiresAt    DateTime?
-  appointmentCode  String?          @unique
-  assessmentId     String?          @db.Uuid
-  assessment       SkinAssessment?  @relation("AppointmentAssessment", fields: [assessmentId], references: [id], onDelete: SetNull)
+  appointmentCode  String?           @unique
+  assessmentId     String?           @db.Uuid
+  assessment       SkinAssessment?   @relation("AppointmentAssessment", fields: [assessmentId], references: [id], onDelete: SetNull)
   payments         Payment[]
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
+  consultation     Consultation?     @relation("AppointmentConsultation")
+  followUpOfId     String?           @db.Uuid
+  followUpOf       Appointment?      @relation("FollowUpChain", fields: [followUpOfId], references: [id], onDelete: SetNull)
+  followUps        Appointment[]     @relation("FollowUpChain")
+  reminderSentAt   DateTime?
 
   @@index([doctorId, startsAt])
   @@index([patientId, status])
-  @@map("appointments")
-  consultation     Consultation?  @relation("AppointmentConsultation")
-  followUpOfId     String?       @db.Uuid
-  followUpOf       Appointment?  @relation("FollowUpChain", fields: [followUpOfId], references: [id], onDelete: SetNull)
-  followUps        Appointment[] @relation("FollowUpChain")
-  reminderSentAt   DateTime?
   @@index([followUpOfId])
+  @@map("appointments")
 }
 
 model OtpCode {
@@ -337,6 +337,7 @@ model AuditLog {
   @@index([actorId, createdAt])
   @@map("audit_logs")
 }
+
 enum SkinImageKind {
   FRONT
   SIDE
@@ -376,6 +377,7 @@ model SkinImage {
   @@index([patientId])
   @@map("skin_images")
 }
+
 enum PaymentStatus {
   PENDING
   SUCCESSFUL
@@ -395,23 +397,23 @@ enum PaymentMethod {
 // FR-14/15. Amount is priced server-side from DoctorFee; provider ids are unique so
 // webhook replays and duplicate orders are naturally idempotent (NFR-06/12, BR-04).
 model Payment {
-  id                String          @id @default(uuid()) @db.Uuid
-  appointmentId     String          @db.Uuid
-  appointment       Appointment     @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
-  patientId         String          @db.Uuid
+  id                String         @id @default(uuid()) @db.Uuid
+  appointmentId     String         @db.Uuid
+  appointment       Appointment    @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  patientId         String         @db.Uuid
   amountPaise       Int
-  currency          String          @default("INR")
-  status            PaymentStatus   @default(PENDING)
+  currency          String         @default("INR")
+  status            PaymentStatus  @default(PENDING)
   method            PaymentMethod?
   provider          String
-  providerOrderId   String          @unique
-  providerPaymentId String?         @unique
-  requiresRefund    Boolean         @default(false)
+  providerOrderId   String         @unique
+  providerPaymentId String?        @unique
+  requiresRefund    Boolean        @default(false)
   failureReason     String?
   capturedAt        DateTime?
-  refundedPaise     Int             @default(0)
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
+  refundedPaise     Int            @default(0)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
 
   @@index([appointmentId])
   @@index([patientId, status])
@@ -433,51 +435,52 @@ enum NotificationStatus {
 
 // FR-13/30. No FK to users: a notification survives account deletion (like audit_logs).
 model Notification {
-  id                String             @id @default(uuid()) @db.Uuid
-  userId            String             @db.Uuid
+  id                String              @id @default(uuid()) @db.Uuid
+  userId            String              @db.Uuid
   channel           NotificationChannel
   template          String
   payload           Json
-  status            NotificationStatus @default(PENDING)
+  status            NotificationStatus  @default(PENDING)
   providerMessageId String?
   error             String?
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  readAt            DateTime?
 
   @@index([userId, createdAt])
-  @@map("notifications")
-  readAt            DateTime?
   @@index([userId, readAt])
+  @@map("notifications")
 }
+
 model Consultation {
-  id                      String          @id @default(uuid()) @db.Uuid
-  appointmentId           String          @unique @db.Uuid
-  appointment             Appointment     @relation("AppointmentConsultation", fields: [appointmentId], references: [id], onDelete: Cascade)
-  doctorId                String          @db.Uuid
-  doctor                  DoctorProfile   @relation("ConsultationDoctor", fields: [doctorId], references: [userId], onDelete: Cascade)
-  patientId               String          @db.Uuid
-  patient                 User            @relation("ConsultationPatient", fields: [patientId], references: [id], onDelete: Cascade)
-  assessmentId            String?         @db.Uuid
-  assessment              SkinAssessment? @relation("ConsultationAssessment", fields: [assessmentId], references: [id], onDelete: SetNull)
+  id                      String           @id @default(uuid()) @db.Uuid
+  appointmentId           String           @unique @db.Uuid
+  appointment             Appointment      @relation("AppointmentConsultation", fields: [appointmentId], references: [id], onDelete: Cascade)
+  doctorId                String           @db.Uuid
+  doctor                  DoctorProfile    @relation("ConsultationDoctor", fields: [doctorId], references: [userId], onDelete: Cascade)
+  patientId               String           @db.Uuid
+  patient                 User             @relation("ConsultationPatient", fields: [patientId], references: [id], onDelete: Cascade)
+  assessmentId            String?          @db.Uuid
+  assessment              SkinAssessment?  @relation("ConsultationAssessment", fields: [assessmentId], references: [id], onDelete: SetNull)
   type                    ConsultationMode
   assessmentText          String?
   diagnosis               String?
   severity                Int?
   treatmentRecommendation String?
   advice                  String?
-  recommendInPerson       Boolean         @default(false)
+  recommendInPerson       Boolean          @default(false)
   inPersonReason          String?
   startedAt               DateTime?
   completedAt             DateTime?
-  prescriptions           Prescription[]  @relation("PrescriptionConsultation")
-  createdAt               DateTime        @default(now())
+  prescriptions           Prescription[]   @relation("PrescriptionConsultation")
+  createdAt               DateTime         @default(now())
+  messages                ChatMessage[]    @relation("ConsultationMessages")
+  attachments             ChatAttachment[] @relation("ConsultationAttachments")
+  review                  Review?          @relation("ConsultationReview")
 
   @@index([doctorId])
   @@index([patientId])
   @@map("consultations")
-  messages        ChatMessage[]    @relation("ConsultationMessages")
-  attachments     ChatAttachment[] @relation("ConsultationAttachments")
-  review           Review?          @relation("ConsultationReview")
 }
 
 model Prescription {
@@ -516,6 +519,7 @@ model PrescriptionMedicine {
   @@index([prescriptionId])
   @@map("prescription_medicines")
 }
+
 enum ChatMessageKind {
   TEXT
   IMAGE
@@ -558,11 +562,13 @@ model ChatMessage {
   @@index([consultationId, createdAt])
   @@map("chat_messages")
 }
+
 enum DoctorGender {
   MALE
   FEMALE
   OTHER
 }
+
 model Review {
   id             String        @id @default(uuid()) @db.Uuid
   consultationId String        @unique @db.Uuid
@@ -578,4 +584,36 @@ model Review {
   @@index([doctorId])
   @@index([patientId])
   @@map("reviews")
+}
+
+enum ReportKind {
+  ADMIN_ANALYTICS
+}
+
+enum ReportStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model Report {
+  id            String       @id @default(uuid()) @db.Uuid
+  kind          ReportKind
+  status        ReportStatus @default(PENDING)
+  requestedById String?      @db.Uuid
+  fromDate      DateTime
+  toDate        DateTime
+  params        Json         @default("{}")
+  rowCount      Int?
+  fileKey       String?
+  error         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  completedAt   DateTime?
+
+  @@index([requestedById, createdAt])
+  @@index([status, createdAt])
+  @@index([kind, status])
+  @@map("reports")
 }

@@ -632,3 +632,42 @@ export const doctorQueueResponseSchema = z.object({
   now: z.string(),
 });
 export type DoctorQueueResponse = z.infer<typeof doctorQueueResponseSchema>;
+
+export const reportKindSchema = z.enum(['ADMIN_ANALYTICS']);
+export const reportStatusSchema = z.enum(['PENDING', 'RUNNING', 'COMPLETED', 'FAILED']);
+
+export const createReportSchema = z.object({
+  kind: reportKindSchema,
+  fromDate: z.coerce.date(),
+  toDate: z.coerce.date(),
+  params: z.record(z.string(), z.unknown()).optional()
+}).strict().refine((value) => value.fromDate <= value.toDate, { message: 'fromDate must be <= toDate' });
+
+export const reportListQuerySchema = z.object({
+  kind: reportKindSchema.optional(),
+  status: reportStatusSchema.optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20)
+}).strict();
+
+export const reportDtoSchema = z.object({
+  id: z.string().uuid(),
+  kind: reportKindSchema,
+  status: reportStatusSchema,
+  requestedById: z.string().uuid().nullable(),
+  fromDate: z.coerce.date(),
+  toDate: z.coerce.date(),
+  params: z.record(z.string(), z.unknown()),
+  rowCount: z.number().int().nullable(),
+  fileKey: z.string().nullable(),
+  error: z.string().nullable(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
+  completedAt: z.coerce.date().nullable()
+});
+
+export type ReportKind = z.infer<typeof reportKindSchema>;
+export type ReportStatus = z.infer<typeof reportStatusSchema>;
+export type CreateReportInput = z.infer<typeof createReportSchema>;
+export type ReportListQuery = z.infer<typeof reportListQuerySchema>;
+export type ReportDto = z.infer<typeof reportDtoSchema>;
