@@ -671,3 +671,14 @@ export type ReportStatus = z.infer<typeof reportStatusSchema>;
 export type CreateReportInput = z.infer<typeof createReportSchema>;
 export type ReportListQuery = z.infer<typeof reportListQuerySchema>;
 export type ReportDto = z.infer<typeof reportDtoSchema>;
+
+export const reportCompleteSchema = z.object({
+  rowCount: z.coerce.number().int().min(0).optional(),
+  fileKey: z.string().min(1).max(500).optional()
+}).strict();
+export type ReportCompleteInput = z.infer<typeof reportCompleteSchema>;
+
+export const reportFailSchema = z.object({
+  error: z.string().min(1).max(2000)
+}).strict();
+export type ReportFailInput = z.infer<typeof reportFailSchema>;
