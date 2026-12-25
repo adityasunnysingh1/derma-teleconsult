@@ -54,7 +54,7 @@ export function hasAdminSession(): boolean {
   return getAdminToken() !== null;
 }
 
-async function adminFetch<T>(
+export async function adminFetch<T>(
   path: string,
   options: { method?: 'GET' | 'POST'; body?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {

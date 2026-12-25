@@ -25,6 +25,7 @@ const PracticeSettingsPage = lazy(() => import('./pages/PracticeSettingsPage'));
 const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage'));
 const AdminDoctorsPage = lazy(() => import('./pages/AdminDoctorsPage'));
 const AdminAnalyticsPage = lazy(() => import('./pages/AdminAnalyticsPage'));
+const AdminReportsPage = lazy(() => import('./pages/AdminReportsPage'));
 
 function Header() {
   const { user, logout } = useAuth();
@@ -36,7 +37,7 @@ function Header() {
 
   return (
     <header className="topbar">
-      <NavLink to="/" className="brand">✦ Derma</NavLink>
+      <NavLink to="/" className="brand">âœ¦ Derma</NavLink>
       <nav>
         <NavLink to="/" end>Doctors</NavLink>
         {isPatient && <NavLink to="/me">My Care</NavLink>}
@@ -49,6 +50,7 @@ function Header() {
         <NavLink to="/health">Status</NavLink>
         {hasAdminSession() && <NavLink to="/admin/doctors">Admin</NavLink>}
         {hasAdminSession() && <NavLink to="/admin/analytics">Analytics</NavLink>}
+{hasAdminSession() && <NavLink to="/admin/reports">Reports</NavLink>}
       </nav>
       <div className="header-right">
         {user ? (
@@ -99,7 +101,8 @@ export default function App() {
             <Route path="/admin/login" element={<AdminLoginPage />} />
             <Route path="/admin/doctors" element={<AdminRoute><AdminDoctorsPage /></AdminRoute>} />
             <Route path="/admin/analytics" element={<AdminRoute><AdminAnalyticsPage /></AdminRoute>} />
-            <Route path="*" element={<section className="card"><EmptyState emoji="🧭" title="Page not found" note="Use the navigation above." /></section>} />
+<Route path="/admin/reports" element={<AdminRoute><AdminReportsPage /></AdminRoute>} />
+            <Route path="*" element={<section className="card"><EmptyState emoji="ðŸ§­" title="Page not found" note="Use the navigation above." /></section>} />
           </Routes>
         </Suspense>
       </main>
