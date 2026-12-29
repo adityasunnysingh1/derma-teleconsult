@@ -18,6 +18,7 @@ import './styles-doctor.css';
 import './styles-polish.css';
 import './styles-mindtribe.css';
 import './styles-app-premium.css';
+import './styles-premium-finish.css';
 
 loadStoredRefreshToken();
 
