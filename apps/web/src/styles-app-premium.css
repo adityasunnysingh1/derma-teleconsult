@@ -1,0 +1,76 @@
+/* Premium app shell: remaps base design tokens to the Mindtribe language and
+   tightens rhythm. Additive only; imported LAST in main.tsx. No page logic touched. */
+:root, body, .app {
+  --ink: #272b41;
+  --muted: #6b7280;
+  --line: #eceef3;
+  --teal: #4f64dd;
+  --teal-deep: #3a47b0;
+  --grad: linear-gradient(100deg, #0071dc 0%, #4f64dd 100%);
+  --shadow: 0 10px 26px rgba(8, 20, 50, 0.10);
+}
+body { font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+
+/* headings only inside inner pages (never .mt-* landing) */
+.discovery-header h1, .booking-head h1, .case-header h1, .mycare-hero h1,
+.inbox-head h1, .auth-hero h1, .profile-id h2, .empty h3,
+.notif-title, .cr-title, .chat-head-name {
+  font-family: 'Poppins', sans-serif; font-weight: 600; letter-spacing: -0.01em; line-height: 1.22;
+}
+
+/* density */
+.card { border-radius: 14px; border: 1px solid var(--line); box-shadow: none; padding: 16px; }
+.topbar { padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.center { padding: 32px 0; }
+.empty { padding: 20px 10px; }
+.empty-emoji { font-size: 34px; margin-bottom: 4px; }
+.stack { gap: 12px; }
+.grid-2 { gap: 12px; }
+.discovery-wrap, .booking-wrap, .mycare-wrap, .intake-wrap, .rx-wrap, .case-wrap { gap: 14px; }
+.discovery-header { padding: 18px; }
+.booking-head, .case-header { padding: 16px 18px; }
+.filter-row { margin-top: 12px; gap: 10px; }
+.doctor-grid { gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.doctor-card { border-radius: 14px; }
+.care-list { gap: 8px; }
+.care-row { padding: 12px 14px; border-radius: 12px; }
+.profile-grid { gap: 10px; }
+.info-cell { border-radius: 10px; padding: 9px 12px; }
+.notif-list { gap: 10px; }
+.notif-row { padding: 12px 14px; border-radius: 12px; }
+.chat-head { padding: 12px 14px; }
+.chat-thread { padding: 14px; }
+.chat-bubble { padding: 9px 13px; border-radius: 14px; }
+.chat-composer { padding: 10px 12px; }
+.auth-card { max-width: 400px; }
+.auth-hero { margin-bottom: 14px; }
+.steps { margin-bottom: 16px; }
+.otp { gap: 8px; }
+.btn { border-radius: 10px; padding: 10px 16px; font-weight: 600; }
+.input, .search-input, .chat-textarea { border-radius: 10px; }
+.chip { border-radius: 999px; }
+.slot { border-radius: 10px; }
+.slot-grid { gap: 8px; }
+.date-strip { gap: 6px; }
+.intake-steps { margin-bottom: 14px; }
+.questionnaire { gap: 14px; }
+.concern-grid, .photo-grid, .case-img-grid { gap: 8px; }
+.rx-rows { gap: 6px; }
+.toast-viewport { bottom: 16px; right: 16px; }
+
+/* replace hardcoded teal accents that tokens cannot reach */
+.input:focus, .search-input:focus, .otp-box:focus, .chat-textarea:focus {
+  border-color: var(--teal); box-shadow: 0 0 0 3px rgba(79, 100, 221, 0.15);
+}
+.btn-soft, .fee-tag { background: #eef2ff; color: var(--teal-deep); }
+.q-num { background: rgba(79, 100, 221, 0.12); color: var(--teal-deep); }
+.photo-add, .rx-add, .chat-req-img {
+  border-color: var(--teal); background: rgba(79, 100, 221, 0.06); color: var(--teal-deep);
+}
+.photo-add:hover:not(:disabled), .rx-add:hover { background: rgba(79, 100, 221, 0.12); }
+.notif-row.unread:focus-visible { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(79, 100, 221, 0.18); }
+.notif-row.unread:hover, .doctor-card:hover { box-shadow: 0 12px 28px -12px rgba(79, 100, 221, 0.35); }
+.spinner, .center .spinner, .card .spinner { border-color: rgba(79, 100, 221, 0.25); border-top-color: var(--teal); }
+.sp-booked, .sp-accepted, .sp-scheduled, .sp-in_progress { background: rgba(79, 100, 221, 0.12); color: var(--teal-deep); }
+.notif-chat-link:hover { background: rgba(79, 100, 221, 0.18); }
+.star { color: #d98a00; }
