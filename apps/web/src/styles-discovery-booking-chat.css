@@ -1,0 +1,121 @@
+/* Batch C-css: premium treatment for Discovery, Booking, Chat. Additive; loaded
+   last. Targets disk-confirmed existing selectors only; inert if unmatched.
+   Enhances states the components already toggle (.active/.on/.taken/.mine/.theirs).
+   No page logic, no JSX, no new tokens (reuses the global layer). ASCII-only. */
+
+/* ---------- Discovery ---------- */
+.discovery-wrap { gap: 18px; }
+.discovery-header {
+  position: relative; overflow: hidden; border: none; color: #fff;
+  background: linear-gradient(120deg, #1e2440 0%, #3a47b0 55%, #4f64dd 100%);
+  padding: 24px 26px; border-radius: 20px;
+  box-shadow: 0 20px 46px -24px rgba(58, 71, 176, 0.6);
+}
+.discovery-header::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(460px 220px at 90% -18%, rgba(255,255,255,0.18), transparent 60%);
+}
+.discovery-header h1 { margin: 0 0 4px; font-size: clamp(22px, 5vw, 28px); font-weight: 700; letter-spacing: -0.02em; font-family: 'Poppins', sans-serif; position: relative; z-index: 1; }
+.discovery-header .muted, .discovery-header p { color: rgba(255,255,255,0.85); position: relative; z-index: 1; }
+.search-input { border-radius: 14px; padding: 13px 16px; font-size: 15px; background: #fff; }
+.filter-row { gap: 10px; }
+.chip-group { gap: 7px; }
+.chip-label { color: rgba(255,255,255,0.78); }
+.chip { border-radius: 999px; padding: 7px 14px; font-weight: 700; font-size: 13px; border: 1.5px solid rgba(255,255,255,0.32); background: rgba(255,255,255,0.10); color: #fff; backdrop-filter: blur(4px); }
+.chip:hover { border-color: #fff; color: #fff; background: rgba(255,255,255,0.18); }
+.chip.active { background: #fff; color: var(--teal-deep); border-color: transparent; box-shadow: 0 8px 18px -10px rgba(0,0,0,0.45); }
+.accepting-filter { color: rgba(255,255,255,0.92); }
+.doctor-grid { gap: 16px; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); }
+.doctor-card {
+  position: relative; overflow: hidden; border-radius: 18px; padding: 18px;
+  border: 1px solid var(--line); background: #fff;
+  transition: transform .25s var(--px-ease, ease), box-shadow .25s var(--px-ease, ease), border-color .25s;
+}
+.doctor-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--grad); opacity: 0; transition: opacity .25s; }
+.doctor-card:hover { transform: translateY(-4px); box-shadow: 0 22px 44px -22px rgba(13, 48, 120, 0.32); border-color: #e3e7f0; }
+.doctor-card:hover::before, .doctor-card:focus-within::before { opacity: 1; }
+.doctor-header { align-items: center; }
+.doctor-header h3 { font-family: 'Poppins', sans-serif; letter-spacing: -0.01em; font-size: 17px; }
+.rating { font-family: 'Poppins', sans-serif; }
+.star { color: #f59e0b; font-size: 15px; }
+.specialization { display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 999px; background: #eef2ff; color: var(--teal-deep); font-weight: 700; font-size: 12.5px; }
+.doctor-meta { gap: 6px 12px; font-size: 12.5px; }
+.doctor-fees { margin-top: 8px; }
+.fee-tag { padding: 5px 12px; font-weight: 800; font-family: 'Poppins', sans-serif; }
+.book-btn { margin-top: 14px; width: 100%; justify-content: center; border-radius: 12px; }
+
+/* ---------- Booking ---------- */
+.booking-wrap { gap: 16px; }
+.booking-head { border-radius: 18px; padding: 20px 22px; }
+.booking-head h1 { font-family: 'Poppins', sans-serif; letter-spacing: -0.02em; font-size: 22px; }
+.stepper { gap: 8px; }
+.step-dot { height: 7px; border-radius: 999px; background: #e6e9f2; transition: background .3s var(--px-ease, ease), width .3s var(--px-ease, ease); }
+.step-dot.on { background: var(--grad); width: 38px; box-shadow: 0 2px 8px -2px rgba(79,100,221,0.6); }
+.date-strip { gap: 9px; padding-bottom: 12px; }
+.date-chip { min-width: 62px; padding: 10px 8px; border-radius: 14px; border: 1.5px solid var(--line); background: #fff; transition: all .18s var(--px-ease, ease); }
+.date-chip:hover { border-color: var(--teal); transform: translateY(-2px); box-shadow: 0 10px 22px -16px rgba(79,100,221,0.5); }
+.date-chip.active { background: var(--grad); color: #fff; border-color: transparent; box-shadow: 0 12px 26px -12px rgba(79,100,221,0.6); }
+.dc-dow { font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase; }
+.dc-dom { font-size: 19px; font-family: 'Poppins', sans-serif; }
+.dc-mon { font-size: 10.5px; }
+.slot-grid { gap: 9px; }
+.slot { border-radius: 12px; padding: 11px 8px; font-weight: 700; font-size: 13.5px; border: 1.5px solid var(--line); background: #fff; transition: all .16s var(--px-ease, ease); }
+.slot:hover:not(.taken) { border-color: var(--teal); color: var(--teal-deep); transform: translateY(-2px); box-shadow: 0 10px 22px -16px rgba(79,100,221,0.5); }
+.slot.taken { color: #cbd5e1; background: #f8fafc; cursor: not-allowed; text-decoration: line-through; border-color: #eef1f6; }
+.skeleton-slot { border-radius: 12px; }
+.slot-empty { padding: 30px 12px; }
+.hold-card { border-radius: 18px; padding: 20px; border: 1px solid #dfe5ff; background: linear-gradient(135deg, #f5f7ff, #ffffff); gap: 22px; }
+.ring-track { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(8,20,50,0.04); }
+.ring-inner { width: 76px; height: 76px; border-radius: 50%; background: #fff; display: grid; place-items: center; text-align: center; box-shadow: 0 8px 20px -12px rgba(8,20,50,0.3); }
+.ring-time { font-size: 21px; font-family: 'Poppins', sans-serif; letter-spacing: -0.02em; }
+.ring-label { font-size: 9.5px; letter-spacing: 0.06em; }
+.hold-when { font-family: 'Poppins', sans-serif; letter-spacing: -0.01em; }
+.hold-price { font-family: 'Poppins', sans-serif; }
+.hold-actions { margin-top: 14px; }
+.pending-card, .failed-card, .expired-card, .success-card { border-radius: 18px; padding: 24px; }
+.pending-card { border: 1px solid #fde68a; background: linear-gradient(135deg, #fffbeb, #ffffff); }
+.failed-card { border: 1px solid #fecaca; background: linear-gradient(135deg, #fef2f2, #ffffff); }
+.expired-card { border: 1px solid #e2e8f0; background: #f8fafc; }
+.success-card { border: 1px solid #bbf7d0; background: linear-gradient(135deg, #ecfdf5, #ffffff); }
+.success-check { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 12px; background: var(--grad); color: #fff; font-size: 30px; box-shadow: 0 14px 30px -14px rgba(79,100,221,0.7); }
+.booking-code { display: inline-block; margin-top: 8px; padding: 6px 14px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+/* ---------- Chat ---------- */
+.chat-wrap { border-radius: 18px; border: 1px solid var(--line); background: #fff; box-shadow: 0 16px 40px -28px rgba(8,20,50,0.3); }
+.chat-head { background: rgba(255,255,255,0.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+.chat-head-avatar { background: var(--grad); box-shadow: 0 6px 16px -8px rgba(79,100,221,0.6); }
+.chat-head-name { font-family: 'Poppins', sans-serif; letter-spacing: -0.01em; }
+.chat-head-status.on { color: var(--teal-deep); }
+.chat-thread { background: linear-gradient(180deg, #fbfcfe, #ffffff); }
+.chat-day span { background: #fff; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); position: relative; z-index: 1; }
+.chat-msg { max-width: 82%; }
+.chat-bubble { box-shadow: 0 4px 14px -10px rgba(8,20,50,0.25); }
+.chat-msg.theirs .chat-bubble { background: #eef2f7; border-bottom-left-radius: 8px; }
+.chat-msg.mine .chat-bubble { background: var(--grad); color: #fff; border-bottom-right-radius: 8px; box-shadow: 0 8px 20px -12px rgba(79,100,221,0.65); }
+.chat-text { font-size: 14.5px; }
+.chat-msg.mine .chat-meta { color: rgba(255,255,255,0.82); }
+.chat-sys { box-shadow: 0 6px 16px -12px rgba(146,64,14,0.4); }
+.chat-img-btn { box-shadow: 0 8px 20px -14px rgba(8,20,50,0.4); }
+.chat-img { border-radius: 12px; }
+.chat-doc { background: #f1f5f9; transition: transform .15s var(--px-ease, ease), box-shadow .2s; }
+.chat-doc:hover { transform: translateY(-1px); box-shadow: 0 8px 18px -12px rgba(8,20,50,0.3); }
+.chat-msg.mine .chat-doc { background: rgba(255,255,255,0.18); }
+.chat-composer { background: rgba(255,255,255,0.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--line); }
+.chat-attach-btn { border-radius: 12px; transition: all .15s var(--px-ease, ease); }
+.chat-attach-btn:hover:not(:disabled) { border-color: var(--teal); background: #f5f7ff; transform: translateY(-1px); }
+.chat-textarea { border-radius: 12px; }
+.chat-req-img { border-radius: 12px; }
+.chat-closed { background: #f8fafc; border-top: 1px solid var(--line); }
+.chat-closed-title { font-family: 'Poppins', sans-serif; }
+.chat-empty { color: var(--muted); }
+
+@media (max-width: 560px) {
+  .doctor-grid { grid-template-columns: 1fr; }
+  .hold-card { flex-direction: column; align-items: stretch; text-align: center; }
+  .ring { align-self: center; }
+  .chat-msg { max-width: 90%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doctor-card, .date-chip, .slot, .chat-doc, .chat-attach-btn, .step-dot { transition: none; }
+  .doctor-card:hover, .date-chip:hover, .slot:hover:not(.taken), .chat-doc:hover, .chat-attach-btn:hover:not(:disabled) { transform: none; }
+}
