@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import type { DiscoveryQuery } from '@derma/contracts';
 import { searchDoctors } from '../lib/auth-api';
@@ -218,9 +218,9 @@ export default function MindtribeLanding() {
           <div className="mt-comp-header"><h2 className="mt-comp-title">Frequently Booked Concerns</h2><p className="mt-comp-sub">Jump straight to the speciality you need.</p></div>
           <div className="mt-grid tight">
             {CATS.map(c => (
-              <a className="mt-cat-card" href="/login" key={c.id}>
+              <Link className="mt-cat-card" to={`/discovery?q=${encodeURIComponent(c.title)}`} key={c.id}>
                 <div className="mt-cat-icon"><Ic n={c.icon} /></div><h5>{c.title}</h5>
-              </a>
+              </Link>
             ))}
           </div>
         </div>
@@ -274,7 +274,7 @@ export default function MindtribeLanding() {
         <div className="mt-container">
           <h2>Book an Introductory Consultation</h2>
           <p>Start with a focused first session and get a clear plan today.</p>
-          <a className="mt-btn mt-btn-light mt-btn-rounded" href="/login">Book Introductory Session</a>
+          <Link className="mt-btn mt-btn-light mt-btn-rounded" to="/discovery">Book Introductory Session</Link>
         </div>
       </section>
 
@@ -296,8 +296,8 @@ export default function MindtribeLanding() {
               <div className="mt-brand"><Ic n="sparkles" /> Derma</div>
               <p>Licensed dermatologists, on your schedule. Secure consultations, prescriptions and follow-ups in one place.</p>
             </div>
-            <div><h4 className="mt-footer-title">For Clients</h4><ul className="mt-footer-links"><li><a href="/login">Find a Doctor</a></li><li><a href="/login">My Care</a></li><li><a href="/login">Follow-ups</a></li><li><a href="/login">Prescriptions</a></li></ul></div>
-            <div><h4 className="mt-footer-title">For Doctors</h4><ul className="mt-footer-links"><li><a href="/login">Register</a></li><li><a href="/login">Availability</a></li><li><a href="/login">Case Queue</a></li><li><a href="/login">Settings</a></li></ul></div>
+            <div><h4 className="mt-footer-title">For Clients</h4><ul className="mt-footer-links"><li><Link to="/discovery">Find a Doctor</Link></li><li><Link to="/me">My Care</Link></li><li><Link to="/follow-ups">Follow-ups</Link></li><li><Link to="/rx">Prescriptions</Link></li></ul></div>
+            <div><h4 className="mt-footer-title">For Doctors</h4><ul className="mt-footer-links"><li><a href="/login">Register</a></li><li><a href="/login">Availability</a></li><li><Link to="/doctor/queue">Case Queue</Link></li><li><Link to="/doctor/settings">Settings</Link></li></ul></div>
             <div className="mt-footer-contact"><h4 className="mt-footer-title">Contact Us</h4><p><Ic n="phone" />+91 90000 00000</p><p><Ic n="mail" />care@derma.local</p><p><Ic n="clock" />Mon-Sat, 9am-8pm IST</p></div>
           </div>
           <div className="mt-footer-bottom">
