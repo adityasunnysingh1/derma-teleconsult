@@ -45,8 +45,8 @@
 .auth-input-wrap { display: flex; align-items: stretch; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; transition: border-color .2s, box-shadow .2s; }
 .auth-input-wrap:focus-within { border-color: var(--teal); box-shadow: var(--px-ring, 0 0 0 3px rgba(79,100,221,0.16)); }
 .auth-prefix { display: grid; place-items: center; padding: 0 12px; font-weight: 800; color: var(--teal-deep); background: #f5f7ff; border-right: 1px solid var(--line); font-family: 'Poppins', sans-serif; }
-.auth-input { border: none !important; box-shadow: none !important; border-radius: 0 !important; flex: 1; }
-.auth-input:focus { outline: none; box-shadow: none !important; }
+.auth-input-wrap .auth-input { border: none; box-shadow: none; border-radius: 0; flex: 1; }
+.auth-input-wrap .auth-input:focus { outline: none; box-shadow: none; }
 .auth-submit { width: 100%; justify-content: center; margin-top: 2px; }
 .auth-dev { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); background: #f5f7ff; border: 1px dashed #cdd6ff; border-radius: 10px; padding: 8px 12px; text-align: center; font-weight: 600; }
 .auth-otp-hint { margin: 0; font-size: 13.5px; }
