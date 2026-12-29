@@ -57,7 +57,8 @@ select.input {
 .btn-soft:hover:not(:disabled) { background: #e8edf5; }
 .btn-ghost { background: transparent; color: var(--muted); }
 .btn-ghost:hover:not(:disabled) { color: var(--ink); background: #f4f6fb; }
-.btn[disabled] { opacity: .55; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+.btn[disabled], .btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn.btn-primary[disabled], .btn.btn-primary:disabled { box-shadow: none; }
 
 /* ---------- avatar ---------- */
 .avatar { display: grid; place-items: center; font-weight: 800; font-family: 'Poppins', sans-serif; }
