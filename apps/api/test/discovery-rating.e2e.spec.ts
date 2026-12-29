@@ -68,8 +68,8 @@ describe('Discovery rating denormalization FR-29 (e2e)', () => {
   }
 
   it('sort=rating ranks a highly-rated doctor above a lower-rated one and exposes the fields', async () => {
-    const hi = await doctor('HI' + randomBytes(4).toString('hex'));
-    const lo = await doctor('LO' + randomBytes(4).toString('hex'));
+    const hi = await doctor('HI' + Array.from(randomBytes(4), (b) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[b % 26]).join(''));
+    const lo = await doctor('LO' + Array.from(randomBytes(4), (b) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[b % 26]).join(''));
     await reviewed(hi, 5, 9); await reviewed(hi, 5, 10);   // avg 5, count 2
     await reviewed(lo, 2, 11);                              // avg 2, count 1
     const r = await http().get('/api/v1/doctors/search?q=' + hi.tag + '&sort=rating').expect(200);
@@ -92,7 +92,7 @@ describe('Discovery rating denormalization FR-29 (e2e)', () => {
   });
 
   it('the denormalized columns equal the authoritative aggregate endpoint (trigger invariant)', async () => {
-    const d = await doctor('INV' + randomBytes(4).toString('hex'));
+    const d = await doctor('INV' + Array.from(randomBytes(4), (b) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[b % 26]).join(''));
     await reviewed(d, 4, 12); await reviewed(d, 3, 13);     // avg 3.5, count 2
     const agg = await http().get('/api/v1/doctors/' + d.id + '/reviews').expect(200);
     const prof = await prisma.doctorProfile.findUnique({ where: { userId: d.id }, select: { ratingAvg: true, ratingCount: true } });

@@ -13,7 +13,7 @@ describe('Doctor discovery FR-08/09/10 + BR-07 (e2e)', () => {
   let prisma: PrismaService;
   const http = () => request(app.getHttpServer());
   const bearer = (t: string) => ({ Authorization: 'Bearer ' + t });
-  const tok = () => 'DSC' + randomBytes(6).toString('hex');
+  const tok = () => 'DSC' + Array.from(randomBytes(6), (b) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[b % 26]).join('');
 
   beforeAll(async () => {
     const mod = await Test.createTestingModule({ imports: [AppModule] })
@@ -103,7 +103,7 @@ describe('Doctor discovery FR-08/09/10 + BR-07 (e2e)', () => {
   });
 
   it('FR-08: sort by experience is deterministic on a token-scoped pair; pagination returns a real total', async () => {
-    const prefix = 'SRT' + randomBytes(6).toString('hex');
+    const prefix = 'SRT' + Array.from(randomBytes(6), (b) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[b % 26]).join('');
     const mk = async (exp: number, suffix: string) => {
       const phone = newPhone();
       await http().post('/api/v1/auth/otp/request').send({ phone }).expect(200);
