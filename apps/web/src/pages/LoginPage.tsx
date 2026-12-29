@@ -15,6 +15,18 @@ function errMessage(e: unknown): string {
   return e instanceof ApiError ? e.message : 'Something went wrong. Please try again.';
 }
 
+const STEPS: { key: Step; label: string }[] = [
+  { key: 'phone', label: 'Number' },
+  { key: 'otp', label: 'Code' },
+  { key: 'profile', label: 'Profile' },
+];
+
+function maskPhone(p: string): string {
+  const t = p.trim();
+  if (t.length < 7) return t;
+  return t.slice(0, 5) + '...' + t.slice(-2);
+}
+
 export default function LoginPage() {
   const { verifyOtp, completeRegistration } = useAuth();
   const toast = useToast();
@@ -32,6 +44,7 @@ export default function LoginPage() {
   const [language, setLanguage] = useState('en');
   const [busy, setBusy] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -40,9 +53,12 @@ export default function LoginPage() {
   }, [cooldown]);
 
   const sendOtp = async () => {
+    setErr(null);
     const parsed = phoneSchema.safeParse(phone.trim());
     if (!parsed.success) {
-      toast.push('error', 'Enter a valid Indian mobile, e.g. +919876543210');
+      const msg = 'Enter a valid Indian mobile, e.g. +919876543210';
+      setErr(msg);
+      toast.push('error', msg);
       return;
     }
     setBusy(true);
@@ -53,7 +69,9 @@ export default function LoginPage() {
       setCooldown(OTP_LIMITS.RESEND_COOLDOWN_SECONDS);
       toast.push('info', 'OTP sent. Check your phone.');
     } catch (e) {
-      toast.push('error', errMessage(e));
+      const msg = errMessage(e);
+      setErr(msg);
+      toast.push('error', msg);
     } finally {
       setBusy(false);
     }
@@ -61,6 +79,7 @@ export default function LoginPage() {
 
   const verify = async (value: string) => {
     if (busy || value.length !== 6) return;
+    setErr(null);
     setBusy(true);
     try {
       const res = await verifyOtp(phone.trim(), value);
@@ -73,7 +92,9 @@ export default function LoginPage() {
         navigate(from, { replace: true });
       }
     } catch (e) {
-      toast.push('error', errMessage(e));
+      const msg = errMessage(e);
+      setErr(msg);
+      toast.push('error', msg);
       setCode('');
     } finally {
       setBusy(false);
@@ -81,6 +102,7 @@ export default function LoginPage() {
   };
 
   const finishRegistration = async () => {
+    setErr(null);
     const input: RegisterInput = {
       registrationToken,
       name: name.trim(),
@@ -90,7 +112,9 @@ export default function LoginPage() {
     };
     const parsed = registerSchema.safeParse(input);
     if (!parsed.success) {
-      toast.push('error', parsed.error.issues[0]?.message ?? 'Please check the form.');
+      const msg = parsed.error.issues[0]?.message ?? 'Please check the form.';
+      setErr(msg);
+      toast.push('error', msg);
       return;
     }
     setBusy(true);
@@ -99,90 +123,120 @@ export default function LoginPage() {
       toast.push('success', `All set, ${user.name ?? 'welcome'}!`);
       navigate(from, { replace: true });
     } catch (e) {
-      toast.push('error', errMessage(e));
+      const msg = errMessage(e);
+      setErr(msg);
+      toast.push('error', msg);
     } finally {
       setBusy(false);
     }
   };
 
-  return (
-    <div className="auth-wrap">
-      <div className="auth-card card">
-        <div className="auth-hero">
-          <span className="auth-logo" aria-hidden="true">✦</span>
-          <h1>Derma Teleconsult</h1>
-          <p className="muted">Licensed dermatologists, on your schedule.</p>
-        </div>
+  const activeIndex = STEPS.findIndex((s) => s.key === step);
 
-        <div className="steps" aria-hidden="true">
-          <span className={step === 'phone' ? 'dot active' : 'dot'} />
-          <span className={step === 'otp' ? 'dot active' : 'dot'} />
-          <span className={step === 'profile' ? 'dot active' : 'dot'} />
+  return (
+    <div className="auth-shell">
+      <aside className="auth-brand" aria-hidden="true">
+        <div className="auth-brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 4l1.6 4.4L18 10l-4.4 1.6L12 16l-1.6-4.4L6 10l4.4-1.6z" />
+            <path d="M18.5 14l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z" />
+          </svg>
         </div>
+        <h2 className="auth-brand-title">Derma Teleconsult</h2>
+        <p className="auth-brand-sub">Licensed dermatologists, on your schedule.</p>
+        <ul className="auth-trust">
+          <li><span className="auth-trust-dot" />Verified &amp; rated specialists</li>
+          <li><span className="auth-trust-dot" />Chat, video &amp; follow-up modes</li>
+          <li><span className="auth-trust-dot" />Secure, audit-logged records</li>
+        </ul>
+      </aside>
+
+      <main className="auth-form">
+        <header className="auth-head">
+          <h1>{step === 'profile' ? 'Create your profile' : step === 'otp' ? 'Enter your code' : 'Sign in or register'}</h1>
+          <p className="muted">{step === 'profile' ? 'A few details so your doctor can personalise care.' : step === 'otp' ? 'We sent a 6-digit code to ' + maskPhone(phone) : 'Use your mobile number. No password needed.'}</p>
+        </header>
+
+        <ol className="auth-stepbar">
+          {STEPS.map((s, i) => (
+            <li key={s.key} className={i === activeIndex ? 'is-active' : i < activeIndex ? 'is-done' : ''}>
+              <span className="auth-step-num">{String(i + 1)}</span>
+              <span className="auth-step-label">{s.label}</span>
+            </li>
+          ))}
+        </ol>
+
+        {err && <div className="auth-error" role="alert">{err}</div>}
 
         {step === 'phone' && (
-          <div className="stack">
-            <label className="field">
-              <span>Mobile number</span>
-              <input
-                className="input"
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+919876543210"
-                autoComplete="tel"
-              />
+          <form className="stack" onSubmit={(e) => { e.preventDefault(); void sendOtp(); }}>
+            <label className="auth-field">
+              <span className="auth-field-label">Mobile number</span>
+              <span className="auth-input-wrap">
+                <span className="auth-prefix">+91</span>
+                <input
+                  className="input auth-input"
+                  type="tel"
+                  inputMode="tel"
+                  value={phone}
+                  autoFocus
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="9876543210"
+                  autoComplete="tel"
+                  aria-label="Mobile number"
+                />
+              </span>
             </label>
-            <Button onClick={sendOtp} loading={busy}>Send OTP</Button>
-            {import.meta.env.DEV && <p className="hint">Dev mode OTP: {OTP_LIMITS.DEV_CODE}</p>}
-          </div>
+            <Button type="submit" loading={busy} className="auth-submit">Send OTP</Button>
+            {import.meta.env.DEV && <p className="auth-dev">Dev mode OTP: {OTP_LIMITS.DEV_CODE}</p>}
+          </form>
         )}
 
         {step === 'otp' && (
           <div className="stack">
-            <p className="muted">Enter the 6-digit code sent to {phone}</p>
+            <p className="muted auth-otp-hint">Enter the 6-digit code sent to <strong>{maskPhone(phone)}</strong></p>
             <OtpInput value={code} onChange={setCode} onComplete={verify} disabled={busy} />
-            <Button onClick={() => verify(code)} loading={busy} disabled={code.length !== 6}>Verify</Button>
+            <Button onClick={() => verify(code)} loading={busy} disabled={code.length !== 6} className="auth-submit">Verify</Button>
             <div className="row-between">
-              <button className="link" onClick={() => setStep('phone')}>Change number</button>
-              <button className="link" onClick={sendOtp} disabled={cooldown > 0 || busy}>
-                {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend OTP'}
+              <button type="button" className="link" onClick={() => { setStep('phone'); setErr(null); }}>Change number</button>
+              <button type="button" className="link" onClick={sendOtp} disabled={cooldown > 0 || busy}>
+                {cooldown > 0 ? 'Resend in ' + cooldown + 's' : 'Resend OTP'}
               </button>
             </div>
           </div>
         )}
 
         {step === 'profile' && (
-          <div className="stack">
-            <label className="field">
-              <span>Full name</span>
-              <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
+          <form className="stack" onSubmit={(e) => { e.preventDefault(); void finishRegistration(); }}>
+            <label className="auth-field">
+              <span className="auth-field-label">Full name</span>
+              <input className="input auth-input" value={name} autoFocus onChange={(e) => setName(e.target.value)} placeholder="Your name" />
             </label>
-            <label className="field">
-              <span>Date of birth</span>
-              <input className="input" type="date" value={dob} onChange={(e) => setDob(e.target.value)} />
+            <label className="auth-field">
+              <span className="auth-field-label">Date of birth</span>
+              <input className="input auth-input" type="date" value={dob} onChange={(e) => setDob(e.target.value)} />
             </label>
             <div className="grid-2">
-              <label className="field">
-                <span>Gender</span>
-                <select className="input" value={gender} onChange={(e) => setGender(e.target.value)}>
+              <label className="auth-field">
+                <span className="auth-field-label">Gender</span>
+                <select className="input auth-input" value={gender} onChange={(e) => setGender(e.target.value)}>
                   <option value="MALE">Male</option>
                   <option value="FEMALE">Female</option>
                   <option value="OTHER">Other</option>
                 </select>
               </label>
-              <label className="field">
-                <span>Language</span>
-                <select className="input" value={language} onChange={(e) => setLanguage(e.target.value)}>
+              <label className="auth-field">
+                <span className="auth-field-label">Language</span>
+                <select className="input auth-input" value={language} onChange={(e) => setLanguage(e.target.value)}>
                   <option value="en">English</option>
                   <option value="hi">Hindi</option>
                 </select>
               </label>
             </div>
-            <Button onClick={finishRegistration} loading={busy}>Create account</Button>
-          </div>
+            <Button type="submit" loading={busy} className="auth-submit">Create account</Button>
+          </form>
         )}
-      </div>
+      </main>
     </div>
   );
 }
