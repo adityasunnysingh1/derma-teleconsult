@@ -53,7 +53,7 @@ export default function HealthPage() {
 
   const ok = state === 'ok';
   return (
-    <section style={{ maxWidth: 520, margin: '14px auto', padding: 16, background: '#fff', border: '1px solid #eceef3', borderRadius: 14, fontFamily: "'Poppins',sans-serif" }}>
+    <section className="health-shell" style={{ maxWidth: 520, margin: '14px auto', padding: 16, background: '#fff', border: '1px solid #eceef3', borderRadius: 14, fontFamily: "'Poppins',sans-serif" }}>
       <h1 style={{ fontSize: 17, fontWeight: 600, margin: '0 0 8px', color: '#272b41' }}>System status</h1>
       <p style={{ fontSize: 14, fontWeight: 600, margin: '0 0 4px', color: ok ? '#16a34a' : '#272b41' }}>{message}</p>
       <p style={{ fontSize: 12, color: '#6b7280', margin: '0 0 10px' }}>Endpoint: {usedUrl || 'checking...'}</p>

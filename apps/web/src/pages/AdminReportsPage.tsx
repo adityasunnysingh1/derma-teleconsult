@@ -138,6 +138,7 @@ export default function AdminReportsPage() {
   return (
     <div className="case-wrap">
       <div className="card">
+        <p className="px-eyebrow">Aggregate report lifecycle</p>
         <h1>Reports</h1>
         <p className="muted">Admin report lifecycle (B19). Aggregates only; no clinical data.</p>
         <form onSubmit={submitCreate} className="case-flags">
@@ -204,7 +205,7 @@ export default function AdminReportsPage() {
           <div key={r.id} className="card">
             <div className="case-header-top">
               <strong>{r.kind}</strong>
-              <span className="status-pill">{r.status}</span>
+              <span className={`status-pill sp-${r.status.toLowerCase()}`}>{r.status}</span>
               <span className="muted">{r.id.slice(0, 8)}</span>
             </div>
             <div className="case-flags">

@@ -25,6 +25,7 @@ export default function AdminAnalyticsPage() {
   return (
     <div className="case-wrap">
       <div className="card">
+        <p className="px-eyebrow">Numbers only, no clinical content</p>
         <h1>Analytics</h1>
         <div className="case-flags">
           <select className="input" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Window days">
