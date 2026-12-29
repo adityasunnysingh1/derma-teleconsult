@@ -190,6 +190,7 @@ export default function BookingPage() {
   return (
     <div className="booking-wrap">
       <div className="card booking-head">
+        <p className="px-eyebrow">Secure booking</p>
         <button className="link back" onClick={() => (step === 'idle' ? navigate('/') : undefined)} disabled={step !== 'idle'}>← Back to doctors</button>
         <h1>{doctor ? `Book with ${doctor.name}` : 'Book consultation'}</h1>
         <p className="muted">
@@ -210,6 +211,7 @@ export default function BookingPage() {
 
       {(step === 'held' || step === 'ordering') && slot && (
         <div className="card hold-card">
+          <p className="px-eyebrow">Confirm and pay</p>
           <HoldCountdown expiresAtMs={expiresAtMs} onExpire={onExpire} />
           <div className="hold-summary">
             <p className="hold-when">{formatIstDateTime(slot.startsAt)} IST</p>

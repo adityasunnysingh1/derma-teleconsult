@@ -56,7 +56,7 @@ export default function ChatPage() {
 
       {thread.status === 'loading' && (
         <div className="chat-thread">
-          {Array.from({ length: 4 }).map((_, i) => (<div key={i} className="skeleton-row" />))}
+          {Array.from({ length: 4 }).map((_, i) => (<div key={i} className={i % 2 === 0 ? "chat-msg theirs" : "chat-msg mine"}><div className="px-skel" style={{ width: i % 2 === 0 ? 150 : 190, height: 40, borderRadius: 14 }} /></div>))}
         </div>
       )}
 
