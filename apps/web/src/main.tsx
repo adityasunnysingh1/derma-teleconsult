@@ -17,6 +17,7 @@ import './styles-care.css';
 import './styles-doctor.css';
 import './styles-polish.css';
 import './styles-mindtribe.css';
+import './styles-app-premium.css';
 
 loadStoredRefreshToken();
 
