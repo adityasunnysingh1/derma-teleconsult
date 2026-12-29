@@ -16,6 +16,7 @@ import './styles-chatlink.css';
 import './styles-care.css';
 import './styles-doctor.css';
 import './styles-polish.css';
+import './styles-mindtribe.css';
 
 loadStoredRefreshToken();
 
