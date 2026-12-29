@@ -6,6 +6,7 @@ import { searchDoctors } from '../lib/auth-api';
 import type { DoctorCard as DoctorCardData } from '../lib/auth-api';
 import { useDebounce } from '../lib/useDebounce';
 import { Button, EmptyState } from '../components/ui';
+import { StatCard } from '../components/premium';
 
 function formatFee(paise: number): string {
   return `₹${(paise / 100).toFixed(0)}`;
@@ -155,6 +156,7 @@ export default function DiscoveryPage() {
     <div className="discovery-wrap">
       <div className="discovery-header card">
         <h1>Find your dermatologist</h1>
+        <p className="muted">Licensed dermatologists, matched to your concern and schedule.</p>
         <input
           className="search-input"
           type="text"
@@ -165,10 +167,11 @@ export default function DiscoveryPage() {
         <FilterChips filters={filters} onToggle={updateParam} />
       </div>
 
+      {query.data && (<div className="px-stats"><StatCard label="Doctors found" value={query.data?.total ?? 0} tone="accent" hint="matching your filters" /><StatCard label="Page" value={filters.page + " / " + Math.ceil((query.data?.total ?? 0) / filters.pageSize)} hint={filters.pageSize + " per page"} /></div>)}
       {query.isPending && (
         <div className="doctor-grid">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="skeleton-card" />
+            <div key={i} className="px-skel px-skel-card" />
           ))}
         </div>
       )}
