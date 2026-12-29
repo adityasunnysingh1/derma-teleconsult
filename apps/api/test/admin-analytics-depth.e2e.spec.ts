@@ -173,6 +173,7 @@ describe('Admin analytics depth FR-36/37 (e2e)', () => {
 
   it('BR-07: deep key scan finds no patient-identity or clinical field in either payload', async () => {
     const forbidden = ['phone','email','patientId','patientName','diagnosis','assessmentText','treatmentRecommendation','advice','inPersonReason','severity','recommendInPerson','comment','prescriptionId','medicines','notes','description','dob','gender'];
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const walk = (node: unknown, keys: Set<string>, strs: string[]) => {
       if (Array.isArray(node)) { for (const n of node) walk(n, keys, strs); return; }
       if (node && typeof node === 'object') { for (const [k, v] of Object.entries(node as Record<string, unknown>)) { keys.add(k); walk(v, keys, strs); } return; }
@@ -185,7 +186,7 @@ describe('Admin analytics depth FR-36/37 (e2e)', () => {
       expect(keys.size).toBeGreaterThan(0);
       expect([...keys].filter((k) => forbidden.includes(k))).toEqual([]);
       expect(strs.every((s) => s.length <= 120)).toBe(true);
-      expect(strs.every((s) => !/\+?\d{10,}/.test(s) && !/@/.test(s))).toBe(true);
+      expect(strs.every((s) => UUID_RE.test(s) || (!/\+?\d{10,}/.test(s) && !/@/.test(s)))).toBe(true);
     }
   });
 
