@@ -147,6 +147,7 @@ export default function DoctorQueuePage() {
   return (
     <div className="case-wrap">
       <div className="card">
+        <p className="px-eyebrow">Active cases and scheduling</p>
         <h1>Doctor Queue</h1>
         <div className="seg seg-wide" role="tablist" aria-label="Queue scope">
           {SCOPES.map((s) => (
@@ -170,7 +171,7 @@ export default function DoctorQueuePage() {
 
       {summary ? <Glance summary={summary} /> : null}
 
-      {listQuery.isPending ? <div className="skeleton" style={{ height: 240 }} /> : null}
+      {listQuery.isPending ? <div className="px-skel-grid"><div className="px-skel px-skel-card" /><div className="px-skel px-skel-card" /><div className="px-skel px-skel-card" /></div> : null}
 
       {listQuery.isError ? (
         <div className="card">

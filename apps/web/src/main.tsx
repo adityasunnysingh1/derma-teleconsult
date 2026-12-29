@@ -23,6 +23,7 @@ import './styles-auth.css';
 import './styles-care-premium.css';
 import './styles-discovery-booking-chat.css';
 import './styles-forms-premium.css';
+import './styles-doctor-premium.css';
 
 loadStoredRefreshToken();
 
