@@ -1,5 +1,6 @@
-export const API_BASE = '/api/v1';
+export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? '/api/v1';
 
+export const API_ORIGIN = API_BASE.startsWith('http') ? new URL(API_BASE).origin : '';
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string | undefined;

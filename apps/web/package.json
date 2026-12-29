@@ -12,6 +12,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
     "@derma/contracts": "workspace:*",
     "@tanstack/react-query": "^5.90.0",
     "react": "^19.2.0",

@@ -6,6 +6,7 @@ import { hasAdminSession } from './lib/admin-api';
 import { UnreadBadge } from './components/UnreadBadge';
 import { AdminRoute } from './components/AdminRoute';
 import { Button, EmptyState, Spinner } from './components/ui';
+import MindtribeLanding from './pages/MindtribeLanding';
 
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const HealthPage = lazy(() => import('./pages/HealthPage'));
@@ -37,7 +38,7 @@ function Header() {
 
   return (
     <header className="topbar">
-      <NavLink to="/" className="brand">âœ¦ Derma</NavLink>
+      <NavLink to="/" className="brand">&#x2726; Derma</NavLink>
       <nav>
         <NavLink to="/" end>Doctors</NavLink>
         {isPatient && <NavLink to="/me">My Care</NavLink>}
@@ -83,7 +84,8 @@ export default function App() {
       <main id="main-content">
         <Suspense fallback={<div className="center"><Spinner /></div>}>
           <Routes>
-            <Route path="/" element={<DiscoveryPage />} />
+            <Route path="/" element={<MindtribeLanding />} />
+            <Route path="/discovery" element={<DiscoveryPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/health" element={<HealthPage />} />
             <Route path="/inbox" element={<ProtectedRoute><InboxPage /></ProtectedRoute>} />
@@ -102,7 +104,7 @@ export default function App() {
             <Route path="/admin/doctors" element={<AdminRoute><AdminDoctorsPage /></AdminRoute>} />
             <Route path="/admin/analytics" element={<AdminRoute><AdminAnalyticsPage /></AdminRoute>} />
 <Route path="/admin/reports" element={<AdminRoute><AdminReportsPage /></AdminRoute>} />
-            <Route path="*" element={<section className="card"><EmptyState emoji="ðŸ§­" title="Page not found" note="Use the navigation above." /></section>} />
+            <Route path="*" element={<section className="card"><EmptyState emoji="ÃƒÂ°Ã…Â¸Ã‚Â§Ã‚Â­" title="Page not found" note="Use the navigation above." /></section>} />
           </Routes>
         </Suspense>
       </main>
