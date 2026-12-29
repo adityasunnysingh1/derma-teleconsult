@@ -92,6 +92,7 @@ export default function DoctorFollowUpsPage() {
   return (
     <div className="case-wrap">
       <div className="card">
+        <p className="px-eyebrow">Patients you are following up</p>
         <h1>Follow-up patients</h1>
         <p className="muted">
           {data

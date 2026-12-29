@@ -74,6 +74,7 @@ export default function AdminDoctorsPage() {
   return (
     <div className="case-wrap">
       <div className="card">
+        <p className="px-eyebrow">Onboarding and access control</p>
         <h1>Doctor verification</h1>
         <div className="seg seg-wide" role="tablist" aria-label="Filter by verification status">
           {FILTERS.map((f) => (

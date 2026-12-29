@@ -126,6 +126,7 @@ export default function InboxPage() {
     <div className="card">
       <div className="inbox-head">
         <div>
+          <p className="px-eyebrow">Bookings, chats and prescriptions</p>
           <h1>Inbox</h1>
           <p className="muted">{unread > 0 ? `${unread} unread` : 'All caught up'}</p>
         </div>

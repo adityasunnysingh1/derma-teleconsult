@@ -89,6 +89,7 @@ export default function FollowUpsPage() {
   return (
     <div className="case-wrap">
       <div className="card">
+        <p className="px-eyebrow">Your scheduled reviews</p>
         <h1>Follow-ups</h1>
         <p className="muted">
           {data
