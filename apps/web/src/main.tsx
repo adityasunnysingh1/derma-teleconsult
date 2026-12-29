@@ -20,6 +20,7 @@ import './styles-mindtribe.css';
 import './styles-app-premium.css';
 import './styles-premium-finish.css';
 import './styles-auth.css';
+import './styles-care-premium.css';
 
 loadStoredRefreshToken();
 

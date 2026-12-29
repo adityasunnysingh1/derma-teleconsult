@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { patientProfileUpdateSchema } from '@derma/contracts';
 import { useToast } from '../components/Toast';
 import { Button, EmptyState } from '../components/ui';
+import { StatCard } from '../components/premium';
 import {
   fetchHistory, fetchMyFollowUps, fetchPatient, listAssessments, updatePatient,
 } from '../lib/care-api';
@@ -218,6 +219,11 @@ export default function MyCarePage() {
         <Button onClick={() => navigate('/intake')}>✨ New skin assessment</Button>
       </div>
 
+      <div className="px-stats">
+        <StatCard label="Upcoming" value={activeFollowUps.length} tone="accent" hint="follow-ups and booked visits" />
+        <StatCard label="Past visits" value={historyQuery.data?.total ?? 0} hint="completed consultations" />
+        <StatCard label="Assessments" value={assessmentsQuery.data?.total ?? 0} hint="skin questionnaires" />
+      </div>
       {patientQuery.isPending && <div className="skeleton" style={{ height: 140 }} />}
       {patientQuery.isError && (
         <div className="card">

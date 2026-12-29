@@ -7,8 +7,9 @@ import { useToast } from '../components/Toast';
 import { Button, EmptyState, Spinner } from '../components/ui';
 import { QuestionnaireForm } from '../components/QuestionnaireForm';
 import { PhotoUploader } from '../components/PhotoUploader';
+import { GuidelinesPanel } from '../components/GuidelinesPanel';
 import {
-  createAssessment, fetchQuestionnaire, listAssessmentImages, submitAssessment, updateAssessment,
+  fetchGuidelines, createAssessment, fetchQuestionnaire, listAssessmentImages, submitAssessment, updateAssessment,
 } from '../lib/care-api';
 import type { AssessmentSubmitResult, ImageDto } from '../lib/care-api';
 import { ApiError } from '../lib/api';
@@ -45,6 +46,7 @@ export default function IntakePage() {
   });
 
   const questions = questionnaireQuery.data?.questions;
+  const guidelinesQuery = useQuery({ queryKey: ['guidelines'], queryFn: ({ signal }) => fetchGuidelines(signal), staleTime: 600_000 });
   const needsOther = concerns.includes('OTHER');
 
   // Schema shape for coercion — derived from the SAME contracts the server validates against.
@@ -226,6 +228,7 @@ export default function IntakePage() {
         {step === 'photos' && (
           <div className="stack">
             <h2>Photos help a lot</h2>
+            <GuidelinesPanel data={guidelinesQuery.data} loading={guidelinesQuery.isPending} />
             <p className="muted">Clear, well-lit photos of the area. Front + close-up is usually enough. Optional — you can submit without.</p>
             {assessmentId && (
               <PhotoUploader
