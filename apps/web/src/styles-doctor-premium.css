@@ -1,0 +1,105 @@
+/* Batch D-2: doctor-domain premium layer. Additive; loaded last.
+   Targets ONLY selectors confirmed verbatim in CasePanel, DoctorQueuePage,
+   DoctorFollowUpsPage, PracticeSettingsPage, LifecycleBar, AssessmentForm,
+   PrescribeForm, CaseImages source read this session. No bare .card/.btn/.input
+   override (those are owned by D-1). ASCII-only. */
+
+/* ---------- case shell ---------- */
+.case-wrap { display: flex; flex-direction: column; gap: 16px; }
+.case-header {
+  position: relative; overflow: hidden; border: none; color: #fff;
+  background: linear-gradient(120deg, #1e2440 0%, #3a47b0 60%, #4f64dd 100%);
+  padding: 22px 24px; border-radius: 18px;
+  box-shadow: 0 18px 42px -22px rgba(58, 71, 176, 0.55);
+}
+.case-header::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(400px 200px at 90% -15%, rgba(255,255,255,0.14), transparent 60%);
+}
+.case-header h1 { margin: 6px 0 2px; font-size: 20px; font-weight: 700; letter-spacing: -0.015em; font-family: 'Poppins', sans-serif; position: relative; z-index: 1; }
+.case-header .muted { color: rgba(255,255,255,0.8); position: relative; z-index: 1; }
+.case-header .link, .case-header .back { color: rgba(255,255,255,0.9); }
+.case-header .link:hover, .case-header .back:hover { color: #fff; }
+.case-header .status-pill { background: rgba(255,255,255,0.18); color: #fff; border-color: rgba(255,255,255,0.3); }
+.case-header-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; position: relative; z-index: 1; }
+.case-flags { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 10px; position: relative; z-index: 1; }
+.case-flags .status-pill { justify-self: start; white-space: nowrap; }
+
+/* ---------- case sections ---------- */
+.case-overview { display: flex; flex-direction: column; gap: 20px; }
+.case-patient h3, .case-assessment h3, .case-clinical h3, .case-history h3 {
+  margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.05em;
+  text-transform: uppercase; color: var(--teal-deep); font-family: 'Poppins', sans-serif;
+}
+.case-patient .profile-grid { gap: 8px; }
+.case-assessment .muted { font-size: 13px; line-height: 1.5; }
+.case-answers { font-size: 13.5px; line-height: 1.6; color: var(--ink); background: #fbfcfe; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 8px 0 0; white-space: pre-wrap; }
+.case-inperson { font-size: 13.5px; font-weight: 700; color: #9a3412; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px; padding: 10px 14px; margin: 8px 0 0; }
+.case-clinical p { margin: 4px 0; font-size: 14px; line-height: 1.55; }
+.case-clinical strong { color: var(--teal-deep); }
+.case-history .care-row { margin-bottom: 8px; }
+.care-row-main { flex: 1; min-width: 0; }
+.care-row-side { display: flex; align-items: center; gap: 8px; flex: none; }
+.cr-sub { font-size: 12.5px; margin: 2px 0 0; }
+
+/* ---------- case images ---------- */
+.case-images { margin-top: 4px; }
+.case-img-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+.case-img-cell { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #f8fafc; aspect-ratio: 1; }
+.case-img-btn { width: 100%; height: 100%; display: block; cursor: zoom-in; transition: transform .2s var(--px-ease, ease); }
+.case-img-btn:hover { transform: scale(1.03); }
+.case-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.case-img-err { width: 100%; height: 100%; display: grid; place-items: center; color: #b91c1c; font-size: 22px; font-weight: 900; background: #fef2f2; }
+.case-img-skel { width: 100%; height: 100%; background: linear-gradient(100deg, #eef1f6 30%, #f7f9fc 50%, #eef1f6 70%); background-size: 200% 100%; animation: px-shimmer 1.2s infinite; }
+.case-img-kind { position: absolute; bottom: 0; left: 0; right: 0; padding: 4px 8px; font-size: 10.5px; font-weight: 700; text-transform: capitalize; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,0.6)); letter-spacing: 0.03em; }
+
+/* ---------- lifecycle bar ---------- */
+.lifecycle-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.15); position: relative; z-index: 1; }
+.lifecycle-bar .btn { border-radius: 10px; font-size: 13px; }
+.lifecycle-confirm { background: #fff; border: 1px solid #fecaca; border-radius: 14px; padding: 16px; margin-top: 10px; box-shadow: 0 12px 30px -16px rgba(185,28,28,0.2); }
+.lc-msg { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--ink); }
+.lc-reason { margin-bottom: 10px; }
+.lc-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.danger-zone .btn { border-color: #fecaca; color: #b91c1c; }
+.danger-zone .btn:hover:not(:disabled) { background: #fef2f2; border-color: #fca5a5; }
+
+/* ---------- assessment form ---------- */
+.assess-form { display: flex; flex-direction: column; gap: 16px; }
+.assess-form h3 { margin: 0; font-size: 16px; font-weight: 700; font-family: 'Poppins', sans-serif; }
+.q-number { display: flex; align-items: center; gap: 12px; }
+.q-number input[type="range"] { flex: 1; height: 6px; accent-color: var(--teal); cursor: pointer; }
+.q-number-val { font-size: 14px; font-weight: 800; font-family: 'Poppins', sans-serif; color: var(--teal-deep); min-width: 48px; text-align: center; background: #eef2ff; border-radius: 8px; padding: 4px 8px; }
+.field-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+.switch { position: relative; width: 52px; height: 28px; border-radius: 999px; background: #e2e8f0; border: none; cursor: pointer; transition: background .2s var(--px-ease, ease); flex: none; padding: 0; }
+.switch.on { background: var(--grad); }
+.switch-knob { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px -2px rgba(0,0,0,0.25); transition: transform .2s var(--px-ease, ease); }
+.switch.on .switch-knob { transform: translateX(24px); }
+.switch-text { position: absolute; top: 50%; transform: translateY(-50%); font-size: 10px; font-weight: 800; color: #fff; left: 8px; }
+.switch.on .switch-text { left: auto; right: 8px; }
+
+/* ---------- prescribe form ---------- */
+.prescribe-form { display: flex; flex-direction: column; gap: 14px; }
+.prescribe-form h3 { margin: 0; font-size: 16px; font-weight: 700; font-family: 'Poppins', sans-serif; }
+.rx-rows { display: flex; flex-direction: column; gap: 8px; }
+.rx-row { display: grid; grid-template-columns: 1.4fr 1fr 1fr 0.9fr 1.2fr 32px; gap: 6px; align-items: center; }
+.rx-row .input { font-size: 13px; padding: 9px 10px; }
+.rx-remove { width: 32px; height: 32px; border-radius: 8px; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; font-size: 16px; font-weight: 900; cursor: pointer; display: grid; place-items: center; transition: all .15s; }
+.rx-remove:hover { background: #fee2e2; border-color: #fca5a5; }
+.rx-add { align-self: flex-start; padding: 8px 14px; border-radius: 10px; border: 1.5px dashed var(--line); background: transparent; color: var(--teal-deep); font-weight: 700; font-size: 13px; cursor: pointer; transition: all .15s var(--px-ease, ease); }
+.rx-add:hover { border-color: var(--teal); background: #f5f7ff; }
+
+/* ---------- queue glance (pills become stat tiles via grid) ---------- */
+.case-wrap > .card > .case-flags .status-pill { padding: 10px 14px; border-radius: 12px; font-size: 12.5px; font-weight: 700; text-align: left; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 640px) {
+  .rx-row { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .rx-row .input:nth-child(n+4) { grid-column: span 2; }
+  .case-img-grid { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); }
+  .case-flags { grid-template-columns: repeat(2, 1fr); }
+  .field-row { flex-direction: column; align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .case-img-btn, .switch, .switch-knob, .rx-add, .rx-remove { transition: none; }
+  .case-img-btn:hover { transform: none; }
+}

@@ -145,6 +145,7 @@ export default function PracticeSettingsPage() {
   return (
     <div className="case-wrap">
       <div className="card">
+        <p className="px-eyebrow">Availability, fees and booking control</p>
         <h1>Practice settings</h1>
         <div className="seg seg-wide" role="tablist" aria-label="Practice settings sections">
           {TABS.map((t) => (

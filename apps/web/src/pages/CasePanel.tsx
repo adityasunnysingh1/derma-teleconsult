@@ -52,7 +52,7 @@ export default function CasePanel() {
     );
   }
 
-  if (caseQuery.isPending) return <div className="skeleton" style={{ height: 300 }} />;
+  if (caseQuery.isPending) return (<div className="px-skel-grid"><div className="px-skel px-skel-title" /><div className="px-skel px-skel-card" /><div className="px-skel px-skel-card" /></div>);
   if (caseQuery.isError) {
     return (
       <div className="card">
