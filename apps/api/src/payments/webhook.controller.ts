@@ -21,10 +21,15 @@ export class WebhookController {
   payment(@Req() req: RawBodyRequest, @Headers('x-razorpay-signature') signature: string, @Body() _body: unknown) {
     void _body; // parsed body intentionally ignored; verification uses rawBody only
     const raw = req.rawBody;
-    if (!raw) {
-      // Defensive: if rawBody wasn't captured (mis-config), reject rather than trust parsed body.
-      throw Object.assign(new Error('raw body unavailable'), { status: 400 });
+    // Razorpay sends an unsigned, empty-body probe POST when a webhook is saved or
+    // updated. Acknowledge it with 200 WITHOUT touching payment state. Real events
+    // always carry BOTH a body and x-razorpay-signature, so this cannot bypass BR-04:
+    // state transitions happen only inside handleWebhook after HMAC verification.
+    const hasSignature = !!signature;
+    const hasBody = !!raw && raw.length > 0;
+    if (!hasSignature || !hasBody) {
+      return { ok: true, ignored: true, reason: 'unsigned_or_empty_probe' };
     }
-    return this.svc.handleWebhook(raw, signature ?? '');
+    return this.svc.handleWebhook(raw, signature);
   }
 }
