@@ -56,6 +56,23 @@ jobs:
           path: apps/web/dist
           retention-days: 7
 
+      - name: Enable live UI (load deployed web so repo changes reflect without reinstall)
+        env:
+          DERMA_LIVE_URL: https://derma-teleconsult.netlify.app
+        run: |
+          cat > /tmp/live.cjs <<'EOF'
+          const fs=require('fs');
+          const p='apps/web/capacitor.config.ts';
+          let s=fs.readFileSync(p,'utf8');
+          if(!/\bserver\s*:/.test(s)){
+            const url=process.env.DERMA_LIVE_URL;
+            const ins='\n  server: { url: '+JSON.stringify(url)+', cleartext: false, allowNavigation: ["derma-teleconsult.netlify.app"] },';
+            s=s.replace(/(const\s+config[^=]*=\s*\{|export\s+default\s*\{)/, function(m){return m+ins;});
+            fs.writeFileSync(p,s);
+            console.log('injected live server '+url);
+          } else { console.log('server already present'); }
+          EOF
+          node /tmp/live.cjs
       - name: Sync Capacitor
         run: pnpm --filter @derma/web exec cap sync android
 
