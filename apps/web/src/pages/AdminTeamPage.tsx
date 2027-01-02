@@ -23,12 +23,12 @@ export default function AdminTeamPage() {
   const reload = useCallback(async () => {
     setErr(null);
     try { const [a, i] = await Promise.all([listAdmins(), listInvites()]); setAdmins(a); setInvites(i); setNotSuper(false); }
-    catch (e: any) { if (e?.status === 403) { setNotSuper(true); setAdmins(null); setInvites(null); return; } setErr(e instanceof Error ? e.message : 'Could not load the team.'); }
+    catch (e: unknown) { const st = (e as { status?: number }).status; if (st === 403) { setNotSuper(true); setAdmins(null); setInvites(null); return; } setErr(e instanceof Error ? e.message : 'Could not load the team.'); }
   }, []);
   useEffect(() => { void reload(); }, [reload]);
   const outstanding = useMemo(() => (invites ?? []).filter((x) => x.status === 'OUTSTANDING'), [invites]);
   const copy = async (t: string, w: string) => { try { await navigator.clipboard.writeText(t); toast.push('success', `${w} copied.`); } catch { toast.push('info', 'Copy failed - select and copy manually.'); } };
-  const act = async (id: string, fn: () => Promise<unknown>, msg: string) => { setBusy(id); try { await fn(); toast.push('success', msg); await reload(); } catch (e: any) { toast.push('error', e?.message ?? 'Action failed.'); } finally { setBusy(null); } };
+  const act = async (id: string, fn: () => Promise<unknown>, msg: string) => { setBusy(id); try { await fn(); toast.push('success', msg); await reload(); } catch (e: unknown) { toast.push('error', (e as { message?: string }).message ?? 'Action failed.'); } finally { setBusy(null); } };
 
   if (notSuper) return (<div className="team-wrap"><div className="card team-lock"><EmptyState emoji={'🔒'} title="Super-admin access required" note="Only a super-admin can invite and manage admins. Ask an existing super-admin to promote you, or sign in with a super-admin account." action={<Button variant="soft" onClick={() => navigate('/admin/login')}>Switch account</Button>} /></div></div>);
 
@@ -102,7 +102,7 @@ export default function AdminTeamPage() {
 function InviteModal({ onClose, onIssued, onError }: { onClose: () => void; onIssued: (r: { code: string; link: string; role: AdminRole; email: string | null; expiresAt: string }) => void; onError: (m: string) => void }) {
   const [role, setRole] = useState<AdminRole>('ADMIN');
   const [email, setEmail] = useState(''); const [ttl, setTtl] = useState(48); const [totp, setTotp] = useState(''); const [busy, setBusy] = useState(false);
-  const submit = async () => { setBusy(true); try { const res = await createInvite({ role, email: email.trim() || undefined, ttlHours: ttl, stepUpTotpCode: role === 'SUPER_ADMIN' ? totp.trim() : undefined }); onIssued({ ...res, link: `${window.location.origin}/admin/invite/${res.code}` }); } catch (e: any) { onError(e?.message ?? 'Could not create the invite.'); } finally { setBusy(false); } };
+  const submit = async () => { setBusy(true); try { const res = await createInvite({ role, email: email.trim() || undefined, ttlHours: ttl, stepUpTotpCode: role === 'SUPER_ADMIN' ? totp.trim() : undefined }); onIssued({ ...res, link: `${window.location.origin}/admin/invite/${res.code}` }); } catch (e: unknown) { onError((e as { message?: string }).message ?? 'Could not create the invite.'); } finally { setBusy(false); } };
   return (
     <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal" role="dialog" aria-modal="true" aria-label="Invite admin">

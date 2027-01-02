@@ -14,7 +14,7 @@ export default function AdminInviteRedeemPage() {
   const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ email: string; role: AdminRole } | null>(null);
   const valid = /^[0-9a-f]{64}$/.test(code) && /\S+@\S+\.\S+/.test(email) && password.length >= 10 && name.trim().length >= 2;
-  const submit = async () => { setBusy(true); setError(null); try { setDone(await redeemInvite({ code, email: email.trim(), password, name: name.trim() })); } catch (e: any) { setError(e?.message ?? 'Could not accept this invitation.'); } finally { setBusy(false); } };
+  const submit = async () => { setBusy(true); setError(null); try { setDone(await redeemInvite({ code, email: email.trim(), password, name: name.trim() })); } catch (e: unknown) { setError((e as { message?: string }).message ?? 'Could not accept this invitation.'); } finally { setBusy(false); } };
 
   if (done) return (
     <div className="redeem-shell"><div className="card redeem-card redeem-done">

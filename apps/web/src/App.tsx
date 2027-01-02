@@ -27,6 +27,8 @@ const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage'));
 const AdminDoctorsPage = lazy(() => import('./pages/AdminDoctorsPage'));
 const AdminAnalyticsPage = lazy(() => import('./pages/AdminAnalyticsPage'));
 const AdminReportsPage = lazy(() => import('./pages/AdminReportsPage'));
+const AdminTeamPage = lazy(() => import('./pages/AdminTeamPage'));
+const AdminInviteRedeemPage = lazy(() => import('./pages/AdminInviteRedeemPage'));
 
 function Header() {
   const { user, logout } = useAuth();
@@ -52,6 +54,7 @@ function Header() {
         {hasAdminSession() && <NavLink to="/admin/doctors">Admin</NavLink>}
         {hasAdminSession() && <NavLink to="/admin/analytics">Analytics</NavLink>}
 {hasAdminSession() && <NavLink to="/admin/reports">Reports</NavLink>}
+        {hasAdminSession() && <NavLink to="/admin/team">Team</NavLink>}
       </nav>
       <div className="header-right">
         {user ? (
@@ -101,6 +104,9 @@ export default function App() {
             <Route path="/doctor/queue" element={<ProtectedRoute><DoctorQueuePage /></ProtectedRoute>} />
             <Route path="/doctor/settings" element={<ProtectedRoute><PracticeSettingsPage /></ProtectedRoute>} />
             <Route path="/admin/login" element={<AdminLoginPage />} />
+            <Route path="/admin/team" element={<AdminRoute><AdminTeamPage /></AdminRoute>} />
+            <Route path="/admin/invite" element={<AdminInviteRedeemPage />} />
+            <Route path="/admin/invite/:code" element={<AdminInviteRedeemPage />} />
             <Route path="/admin/doctors" element={<AdminRoute><AdminDoctorsPage /></AdminRoute>} />
             <Route path="/admin/analytics" element={<AdminRoute><AdminAnalyticsPage /></AdminRoute>} />
 <Route path="/admin/reports" element={<AdminRoute><AdminReportsPage /></AdminRoute>} />
