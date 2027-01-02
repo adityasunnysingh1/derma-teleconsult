@@ -147,7 +147,10 @@ jobs:
             echo "::warning::Netlify secrets missing - skipping web deploy. APK is still published."
             exit 0
           fi
-          npx --yes netlify-cli@17 deploy --prod --dir=dist --site="$NETLIFY_SITE_ID" --auth="$NETLIFY_AUTH_TOKEN" --message="Deploy ${{ github.sha }}"
+          STAGE="$(mktemp -d)"
+          cp -r dist/. "$STAGE/"
+          cd "$STAGE"
+          npx --yes netlify-cli@17 deploy --prod --dir=. --site="$NETLIFY_SITE_ID" --auth="$NETLIFY_AUTH_TOKEN" --message="Deploy ${{ github.sha }}"
 
   deploy-api:
     name: Deploy API to Render
