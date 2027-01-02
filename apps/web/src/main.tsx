@@ -27,6 +27,7 @@ import './styles-doctor-premium.css';
 import './styles-admin-inbox-premium.css';
 import './styles-landing-premium.css';
 import './styles-final-premium.css';
+import './styles-mobile-polish.css';
 
 loadStoredRefreshToken();
 
