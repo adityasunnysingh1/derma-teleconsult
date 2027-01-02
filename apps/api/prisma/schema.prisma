@@ -206,16 +206,47 @@ model DoctorDocument {
   @@map("doctor_documents")
 }
 
+enum AdminRole {
+  ADMIN
+  SUPER_ADMIN
+}
+enum AdminStatus {
+  ACTIVE
+  SUSPENDED
+}
 model AdminCredential {
   userId        String   @id @db.Uuid
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   passwordHash  String
   totpSecretEnc String?
   totpEnabled   Boolean  @default(false)
+  role          AdminRole  @default(ADMIN)
+  status        AdminStatus @default(ACTIVE)
+  lastLoginAt   DateTime?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   @@map("admin_credentials")
+}
+
+// Privilege-escalation surface: 256-bit codes stored ONLY as sha256, single-use,
+// short-TTL, optionally email-bound, revocable. No FK to users (survives deletion).
+model AdminInvite {
+  id              String    @id @default(uuid()) @db.Uuid
+  codeHash        String    @unique
+  role            AdminRole
+  email           String?
+  createdByUserId String    @db.Uuid
+  expiresAt       DateTime
+  usedAt          DateTime?
+  usedByUserId    String?   @db.Uuid
+  revokedAt       DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@index([expiresAt])
+  @@index([createdByUserId])
+  @@index([usedByUserId])
+  @@map("admin_invites")
 }
 
 model AvailabilityRule {
