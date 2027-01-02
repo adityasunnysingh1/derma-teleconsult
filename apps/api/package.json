@@ -16,13 +16,13 @@
     "db:studio": "dotenv -e ../../.env -- prisma studio"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1194.0",
+    "@aws-sdk/client-s3": "^3.1198.0",
     "@derma/contracts": "workspace:*",
-    "@nestjs/common": "^11.0.0",
+    "@nestjs/common": "^11.2.15",
     "@nestjs/config": "^4.0.0",
-    "@nestjs/core": "^11.0.0",
+    "@nestjs/core": "^11.2.15",
     "@nestjs/jwt": "^11.0.0",
-    "@nestjs/platform-express": "^11.0.0",
+    "@nestjs/platform-express": "^11.2.15",
     "@nestjs/schedule": "^12.0.5",
     "@nestjs/throttler": "^6.4.0",
     "@prisma/client": "^6.5.0",
@@ -37,7 +37,7 @@
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.5",
-    "@nestjs/testing": "^11.0.0",
+    "@nestjs/testing": "^11.2.15",
     "@swc/core": "^1.16.32",
     "@types/node": "^22.13.0",
     "@types/supertest": "^6.0.3",
