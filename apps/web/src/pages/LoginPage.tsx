@@ -189,6 +189,9 @@ export default function LoginPage() {
             </label>
             <Button type="submit" loading={busy} className="auth-submit">Send OTP</Button>
             {import.meta.env.DEV && <p className="auth-dev">Dev mode OTP: {OTP_LIMITS.DEV_CODE}</p>}
+            <p className="auth-admin">
+              Administrator? <a className="auth-admin-link" href="/admin/login">Sign in to the console</a>
+            </p>
           </form>
         )}
 

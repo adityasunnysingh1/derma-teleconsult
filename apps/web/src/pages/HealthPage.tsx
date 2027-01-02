@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react';
 import { API_ORIGIN } from '../lib/api';
+import '../styles-mobile-polish.css';
 
 interface HealthPayload { status?: string; db?: string; timestamp?: string; }
+type Phase = 'checking' | 'waking' | 'ok' | 'error';
+
+const MAX_ATTEMPTS = 6;
 
 export default function HealthPage() {
-  const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
-  const [message, setMessage] = useState('Checking API...');
-  const [details, setDetails] = useState('');
+  const [phase, setPhase] = useState<Phase>('checking');
+  const [payload, setPayload] = useState<HealthPayload | null>(null);
+  const [attempt, setAttempt] = useState(1);
   const [usedUrl, setUsedUrl] = useState('');
+  const [runId, setRunId] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -15,52 +20,71 @@ export default function HealthPage() {
       ? [API_ORIGIN + '/health']
       : ['/health', 'http://localhost:3000/health'];
 
-    async function tryOne(url: string): Promise<boolean> {
-      const res = await fetch(url, { method: 'GET' });
-      const text = await res.text();
-      if (cancelled) return false;
-      if (!res.ok) {
-        setUsedUrl(url); setState('error');
-        setMessage('API responded with HTTP ' + res.status);
-        setDetails(text.slice(0, 700)); return false;
-      }
-      let payload: HealthPayload | null = null;
-      try { payload = JSON.parse(text) as HealthPayload; } catch { /* payload stays null */ }
-      if (!payload) {
-        setUsedUrl(url); setState('error');
-        setMessage('API returned non-JSON (likely served the SPA shell)');
-        setDetails(text.slice(0, 700)); return false;
-      }
-      setUsedUrl(url); setState('ok');
-      setMessage('API reachable: ' + (payload.status ?? 'ok'));
-      setDetails('db=' + (payload.db ?? 'unknown') + '   time=' + (payload.timestamp ?? ''));
-      return true;
+    async function probe(url: string): Promise<HealthPayload | null> {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 20000);
+      try {
+        const res = await fetch(url, { method: 'GET', signal: ctrl.signal });
+        const text = await res.text();
+        if (!res.ok) return null;
+        try { return JSON.parse(text) as HealthPayload; } catch { return null; /* not JSON */ }
+      } catch { return null; /* network drop or abort */ } finally { clearTimeout(timer); }
     }
-    async function check() {
-      for (const url of candidates) {
-        try { if (await tryOne(url)) return; }
-        catch (e) {
+
+    async function run(): Promise<void> {
+      for (let i = 1; i <= MAX_ATTEMPTS; i += 1) {
+        if (cancelled) return;
+        setAttempt(i);
+        setPhase(i === 1 ? 'checking' : 'waking');
+        for (const url of candidates) {
+          const p = await probe(url);
           if (cancelled) return;
-          setUsedUrl(url); setState('error');
-          setMessage('Cannot reach API at ' + url);
-          setDetails(e instanceof Error ? e.message : String(e));
+          if (p) { setPayload(p); setUsedUrl(url); setPhase('ok'); return; }
+        }
+        if (i < MAX_ATTEMPTS) {
+          await new Promise<void>((resolve) => { setTimeout(resolve, 2500 * i); });
         }
       }
+      if (!cancelled) { setUsedUrl(candidates[0] ?? ''); setPhase('error'); }
     }
-    void check();
-    return () => { cancelled = true; };
-  }, []);
 
-  const ok = state === 'ok';
+    void run();
+    return () => { cancelled = true; };
+  }, [runId]);
+
+  const endpoint = usedUrl || (API_ORIGIN ? API_ORIGIN + '/health' : '/health');
+  const label = phase === 'ok' ? 'Healthy' : phase === 'error' ? 'Unreachable' : phase === 'waking' ? 'Waking up' : 'Checking';
+  const busy = phase === 'checking' || phase === 'waking';
+
   return (
-    <section className="health-shell" style={{ maxWidth: 520, margin: '14px auto', padding: 16, background: '#fff', border: '1px solid #eceef3', borderRadius: 14, fontFamily: "'Poppins',sans-serif" }}>
-      <h1 style={{ fontSize: 17, fontWeight: 600, margin: '0 0 8px', color: '#272b41' }}>System status</h1>
-      <p style={{ fontSize: 14, fontWeight: 600, margin: '0 0 4px', color: ok ? '#16a34a' : '#272b41' }}>{message}</p>
-      <p style={{ fontSize: 12, color: '#6b7280', margin: '0 0 10px' }}>Endpoint: {usedUrl || 'checking...'}</p>
-      {ok ? <p style={{ fontSize: 13, color: '#16a34a', margin: '0 0 10px', fontWeight: 600 }}>Healthy.</p> : null}
-      {details ? (
-        <pre style={{ whiteSpace: 'pre-wrap', background: '#f7f8fb', border: '1px solid #eceef3', padding: 10, borderRadius: 10, maxHeight: 180, overflow: 'auto', fontSize: 12, color: '#374151', margin: 0 }}>{details}</pre>
-      ) : null}
+    <section className="status-page">
+      <div className="status-card">
+        <div className="status-head">
+          <h1 className="status-title">System status</h1>
+          <span className={'status-pill is-' + phase}>{label}</span>
+        </div>
+
+        <p className="status-note">
+          {phase === 'ok' && 'All systems responding normally.'}
+          {phase === 'checking' && 'Contacting the API…'}
+          {phase === 'waking' && 'The server was idle and is starting up. This can take up to a minute — retrying automatically.'}
+          {phase === 'error' && 'The API did not respond after several attempts. Check your connection, then retry.'}
+        </p>
+
+        <dl className="status-grid">
+          <div><dt>Endpoint</dt><dd className="mono">{endpoint}</dd></div>
+          <div><dt>API</dt><dd>{payload?.status ?? (busy ? 'waiting…' : 'no response')}</dd></div>
+          <div><dt>Database</dt><dd>{payload?.db ?? '—'}</dd></div>
+          <div><dt>Reported at</dt><dd>{payload?.timestamp ?? '—'}</dd></div>
+        </dl>
+
+        <div className="status-actions">
+          <button type="button" className="btn btn-primary" onClick={() => setRunId((n) => n + 1)}>
+            Retry now
+          </button>
+          {busy && <span className="status-attempt">Attempt {attempt} of {MAX_ATTEMPTS}</span>}
+        </div>
+      </div>
     </section>
   );
 }

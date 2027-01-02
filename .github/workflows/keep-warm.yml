@@ -1,0 +1,26 @@
+name: Keep API warm
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-api-warm
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping health endpoint
+        run: |
+          for i in 1 2 3; do
+            if curl -fsS --max-time 60 https://derma-teleconsult-api.onrender.com/health > /dev/null; then
+              echo "API warm (attempt $i)"; exit 0
+            fi
+            echo "attempt $i failed; retrying in 20s"; sleep 20
+          done
+          echo "::warning::API did not answer after 3 attempts (free tier may be spinning up)"
