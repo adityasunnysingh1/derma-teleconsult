@@ -5,6 +5,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 import { decryptAesGcm } from '../common/crypto';
 import { CreateInviteInput, RedeemInviteInput, AdminRoleValue } from './dto/invite.dto';
 
@@ -34,8 +35,8 @@ function verifyTotp(secretBase32: string, code: string, windowSteps = 1): boolea
     buf.writeUInt32BE(Math.floor(c / 0x100000000) >>> 0, 0);
     buf.writeUInt32BE((c >>> 0) & 0xffffffff, 4);
     const h = createHmac('sha1', key).update(buf).digest();
-    const off = h[h.length - 1] & 0x0f;
-    const bin = ((h[off] & 0x7f) << 24) | ((h[off + 1] & 0xff) << 16) | ((h[off + 2] & 0xff) << 8) | (h[off + 3] & 0xff);
+    const off = h.readUInt8(h.length - 1) & 0x0f;
+    const bin = ((h.readUInt8(off) & 0x7f) << 24) | ((h.readUInt8(off + 1) & 0xff) << 16) | ((h.readUInt8(off + 2) & 0xff) << 8) | ((h.readUInt8(off + 3) & 0xff));
     const otp = String(bin % 1000000).padStart(6, '0');
     if (timingSafeEqual(Buffer.from(otp, 'utf8'), Buffer.from(code, 'utf8'))) return true;
   }
@@ -53,7 +54,7 @@ export class InviteService {
   }
   private sha256(value: string): string { return createHash('sha256').update(value).digest('hex'); }
   private syntheticPhone(): string {
-    let d = ''; for (let i = 0; i < 10; i++) d += String(randomBytes(1)[0] % 10);
+    const rb = randomBytes(10); let d = ''; for (let i = 0; i < 10; i++) d += String(rb.readUInt8(i) % 10);
     return `+91${d}`;
   }
   private encKey(): string { return this.config.getOrThrow<string>('ADMIN_TOTP_ENC_KEY'); }
@@ -77,8 +78,8 @@ export class InviteService {
     if (!verifyTotp(secret, code)) throw new ForbiddenException({ code: 'STEP_UP_FAILED', message: 'Invalid step-up code' });
   }
 
-  private async audit(p: { action: string; resourceType: string; resourceId?: string | null; actorId?: string | null; subjectUserId?: string | null; ip?: string | null; metadata?: Record<string, unknown> }) {
-    await this.prisma.auditLog.create({ data: { action: p.action, resourceType: p.resourceType, resourceId: p.resourceId ?? null, actorId: p.actorId ?? null, actorRole: 'ADMIN', subjectUserId: p.subjectUserId ?? null, ip: p.ip ?? null, metadata: (p.metadata ?? {}) as any } });
+  private async audit(p: { action: string; resourceType: string; resourceId?: string | null; actorId?: string | null; subjectUserId?: string | null; ip?: string | null; metadata?: Prisma.InputJsonObject }) {
+    await this.prisma.auditLog.create({ data: { action: p.action, resourceType: p.resourceType, resourceId: p.resourceId ?? null, actorId: p.actorId ?? null, actorRole: 'ADMIN', subjectUserId: p.subjectUserId ?? null, ip: p.ip ?? null, metadata: p.metadata ?? {} } });
   }
 
   async mint(actorUserId: string, input: CreateInviteInput, ip?: string) {
@@ -128,14 +129,14 @@ export class InviteService {
           const claimed = await tx.adminInvite.updateMany({ where: { id: invite!.id, usedAt: null, revokedAt: null, expiresAt: { gt: new Date() } }, data: { usedAt: new Date(), usedByUserId: user.id } });
           if (claimed.count !== 1) throw new BadRequestException({ code: 'INVITE_USED', message: 'This invite was already used' });
           await tx.auditLog.create({ data: { action: 'admin.invite.redeemed', resourceType: 'admin_invite', resourceId: invite!.id, actorId: null, actorRole: 'ADMIN', subjectUserId: user.id, ip: ip ?? null, metadata: { role: invite!.role, email: input.email, invitedBy: invite!.createdByUserId } } });
-          await tx.notification.create({ data: { userId: invite!.createdByUserId, channel: 'INAPP', template: 'admin.invite.redeemed', payload: { email: input.email, role: invite!.role } as any, status: 'SENT' } });
+          await tx.notification.create({ data: { userId: invite!.createdByUserId, channel: 'INAPP', template: 'admin.invite.redeemed', payload: { email: input.email, role: invite!.role }, status: 'SENT' } });
           return { ok: true as const, email: input.email, role: invite!.role };
         });
-      } catch (e: any) {
-        const target = String(e?.meta?.target ?? '');
-        if (e?.code === 'P2002' && /email/i.test(target)) throw new ConflictException({ code: 'EMAIL_TAKEN', message: 'An account with this email already exists' });
-        if (e?.code === 'P2002' && /phone/i.test(target) && attempt < PHONE_TRIES - 1) continue;
-        if (e?.status === 400) throw e;
+      } catch (e: unknown) {
+        const err = e as { code?: string; status?: number; meta?: { target?: unknown } }; const target = String(err?.meta?.target ?? '');
+        if (err?.code === 'P2002' && /email/i.test(target)) throw new ConflictException({ code: 'EMAIL_TAKEN', message: 'An account with this email already exists' });
+        if (err?.code === 'P2002' && /phone/i.test(target) && attempt < PHONE_TRIES - 1) continue;
+        if (err?.status === 400) throw e;
         throw e;
       }
     }
@@ -148,7 +149,7 @@ export class InviteService {
     return creds.map((c) => ({ userId: c.userId, email: c.user?.email ?? null, accountStatus: c.user?.status ?? null, role: c.role, status: c.status, totpEnabled: c.totpEnabled, lastLoginAt: c.lastLoginAt ? c.lastLoginAt.toISOString() : null, createdAt: c.createdAt.toISOString() }));
   }
   private async superAdminCount(excludeUserId?: string) {
-    const where: any = { role: 'SUPER_ADMIN', status: 'ACTIVE' };
+    const where: Prisma.AdminCredentialWhereInput = { role: 'SUPER_ADMIN', status: 'ACTIVE' };
     if (excludeUserId) where.userId = { not: excludeUserId };
     return this.prisma.adminCredential.count({ where });
   }
