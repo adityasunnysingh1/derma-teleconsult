@@ -2,126 +2,153 @@ name: Deploy to Production
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
-env:
-  NODE_VERSION: '22'
-  PNPM_VERSION: '10'
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
 jobs:
+  build-apk:
+    name: Build signed APK
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm --filter @derma/api db:generate
+
+      - name: Build contracts
+        run: pnpm --filter @derma/contracts run build
+
+      - name: Build web (production)
+        env:
+          VITE_API_BASE: ${{ secrets.VITE_API_BASE }}
+          VITE_RAZORPAY_KEY_ID: ${{ secrets.VITE_RAZORPAY_KEY_ID }}
+          DERMA_MOBILE_PROFILE: prod
+        run: pnpm --filter @derma/web build
+
+      - name: Verify API base is baked in
+        run: |
+          if ! grep -rq "onrender.com/api/v1" apps/web/dist/assets; then
+            echo "::error::VITE_API_BASE missing from bundle"; exit 1
+          fi
+
+      - name: Upload web dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+          retention-days: 7
+
+      - name: Sync Capacitor
+        run: pnpm --filter @derma/web exec cap sync android
+
+      - name: Stamp version
+        run: |
+          cd apps/web/android
+          sed -i "s/versionCode .*/versionCode ${{ github.run_number }}/" app/build.gradle
+          sed -i "s/versionName .*/versionName \"1.0.${{ github.run_number }}\"/" app/build.gradle
+          grep -n "versionCode\|versionName" app/build.gradle
+
+      - name: Decode keystore
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "::error::ANDROID_KEYSTORE_BASE64 not set"; exit 1; fi
+          printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/derma-release.jks"
+
+      - name: Assemble release
+        run: |
+          cd apps/web/android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Align and sign
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -e
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          IN=$(find apps/web/android/app/build/outputs/apk/release -name '*.apk' | head -1)
+          "$BT/zipalign" -f -p 4 "$IN" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/derma-release.jks" --ks-key-alias "$KEY_ALIAS" --ks-pass "pass:$KS_PASS" --key-pass "pass:$KEY_PASS" --out "$RUNNER_TEMP/derma-teleconsult.apk" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --print-certs "$RUNNER_TEMP/derma-teleconsult.apk" | head -4
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: ${{ runner.temp }}/derma-teleconsult.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ runner.temp }}/derma-teleconsult.apk
+          tag_name: v${{ github.run_number }}
+          name: Derma Teleconsult 1.0.${{ github.run_number }}
+          body: |
+            Signed Android build from ${{ github.sha }}.
+            Download derma-teleconsult.apk, allow install from this source, open, log in with OTP.
+            Updates install over the previous version (stable signing key).
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  deploy-web:
+    name: Deploy Web + download page
+    runs-on: ubuntu-latest
+    needs: build-apk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+      - name: Place APK into site
+        run: |
+          mkdir -p dist/download
+          cp apk/derma-teleconsult.apk dist/download/derma-teleconsult.apk
+      - name: Deploy to Netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ] || [ -z "$NETLIFY_SITE_ID" ]; then
+            echo "::warning::Netlify secrets missing - skipping web deploy. APK is still published."
+            exit 0
+          fi
+          npx --yes netlify-cli@17 deploy --prod --dir=dist --site="$NETLIFY_SITE_ID" --auth="$NETLIFY_AUTH_TOKEN" --message="Deploy ${{ github.sha }}"
+
   deploy-api:
     name: Deploy API to Render
     runs-on: ubuntu-latest
     steps:
       - name: Trigger Render deploy hook
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
-          if [ -z "${{ secrets.RENDER_DEPLOY_HOOK_URL }}" ]; then
-            echo "::error::RENDER_DEPLOY_HOOK_URL secret not set"
-            echo "Add it in Settings → Secrets → Actions → New repository secret"
-            exit 1
-          fi
-          curl -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
-          echo "Render deploy triggered. Monitor at https://dashboard.render.com"
-
-  deploy-web:
-    name: Deploy Web to Netlify
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v2
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-      
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      
-      - name: Build web app with production API base
-        env:
-          VITE_API_BASE: ${{ secrets.VITE_API_BASE }}
-        run: pnpm --filter @derma/web build
-      
-      - name: Deploy to Netlify
-        uses: nwtgck/actions-netlify@v3.0
-        with:
-          publish-dir: './apps/web/dist'
-          production-branch: main
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          deploy-message: "Deploy from GitHub Actions - ${{ github.sha }}"
-          enable-pull-request-comment: false
-          enable-commit-comment: true
-          overwrites-pull-request-comment: false
-        env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
-        timeout-minutes: 5
-
-  build-apk:
-    name: Build APK for Android
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v2
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-      - uses: actions/setup-java@v4
-        with:
-          distribution: 'zulu'
-          java-version: '21'
-      
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      
-      - name: Generate Prisma client
-        run: pnpm --filter @derma/api db:generate
-      
-      - name: Build web with production API base
-        env:
-          VITE_API_BASE: ${{ secrets.VITE_API_BASE }}
-          DERMA_MOBILE_PROFILE: prod
-        run: pnpm --filter @derma/web build
-      
-      - name: Sync Capacitor Android project
-        run: pnpm --filter @derma/web exec cap sync android
-      
-      - name: Build debug APK
-        run: |
-          cd apps/web/android
-          chmod +x gradlew
-          ./gradlew assembleDebug
-      
-      - name: Upload APK to GitHub Releases
-        uses: softprops/action-gh-release@v2
-        with:
-          files: apps/web/android/app/build/outputs/apk/debug/app-debug.apk
-          tag_name: v${{ github.run_number }}
-          name: "Build #${{ github.run_number }} - ${{ github.ref_name }}"
-          body: |
-            ## Automated Build
-            
-            **Commit:** ${{ github.sha }}
-            **Branch:** ${{ github.ref_name }}
-            **Triggered by:** ${{ github.actor }}
-            
-            ### Changes
-            ${{ github.event.head_commit.message }}
-            
-            ### Download
-            - [app-debug.apk](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/app-debug.apk)
-            
-            ### Installation
-            1. Download the APK file above
-            2. Enable "Install from unknown sources" on your Android device
-            3. Install the APK
-            4. The app is configured for production API: ${{ secrets.VITE_API_BASE }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          if [ -z "$HOOK" ]; then echo "::error::RENDER_DEPLOY_HOOK_URL not set"; exit 1; fi
+          curl -fsS -X POST "$HOOK" > /dev/null
+          echo "Render deploy triggered"
