@@ -7,10 +7,13 @@ const email = process.env.ADMIN_SEED_EMAIL ?? 'admin@derma.local';
 const DEV_DEFAULT = 'ChangeMe-Admin-123';
 
 try {
-  // Idempotency FIRST: once the admin exists, boot needs no seed secret at all.
-  // Every guard below still applies to the creation path, unchanged.
   const existing = await prisma.user.findFirst({ where: { email, role: 'ADMIN' } });
   if (existing) {
+    const cred = await prisma.adminCredential.findUnique({ where: { userId: existing.id } });
+    if (cred && cred.role !== 'SUPER_ADMIN') {
+      await prisma.adminCredential.update({ where: { userId: existing.id }, data: { role: 'SUPER_ADMIN' } });
+      console.log(`Promoted existing admin ${email} to SUPER_ADMIN`);
+    }
     console.log(`Admin ${email} already exists - skipping (idempotent)`);
   } else {
     const password = process.env.ADMIN_SEED_PASSWORD ?? '';
@@ -27,10 +30,10 @@ try {
     const passwordHash = `scrypt$${salt.toString('hex')}$${hash.toString('hex')}`;
     const admin = await prisma.user.create({
       data: {
-        phone: '+910000000000', // sentinel: OTP login is blocked for ADMIN role anyway
+        phone: '+910000000000',
         email,
         role: 'ADMIN',
-        adminCredential: { create: { passwordHash } },
+        adminCredential: { create: { passwordHash, role: 'SUPER_ADMIN' } },
       },
     });
     console.log(`Created admin ${email} (${admin.id})`);

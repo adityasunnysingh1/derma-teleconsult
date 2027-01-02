@@ -19,6 +19,7 @@ import { DiscoveryModule } from './discovery/discovery.module';
 import { ChatModule } from './chat/chat.module';
 import { ConsultationsModule } from './consultations/consultations.module';
 import { PrescriptionsModule } from './prescriptions/prescriptions.module';
+import { AdminInvitesModule } from './admin-invites/admin-invites.module';
 import { validateEnv } from './config/env.validation';
 import { DoctorsModule } from './doctors/doctors.module';
 import { HealthModule } from './health/health.module';
@@ -30,6 +31,7 @@ import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
   imports: [
+      AdminInvitesModule,
     ConfigModule.forRoot({ isGlobal: true, envFilePath: ['../../.env', '.env'], validate: validateEnv }),
     LoggerModule.forRootAsync({
       inject: [ConfigService],
